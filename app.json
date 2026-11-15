@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "Sidewink",
+    "slug": "sidewink",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "sidewink",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.sidewink.friend"
+    },
+    "android": {
+      "package": "app.sidewink.friend",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6EEF9",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-font",
+      "expo-image"
+    ]
+  }
+}

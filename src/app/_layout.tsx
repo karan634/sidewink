@@ -1,0 +1,98 @@
+import {
+  Newsreader_500Medium,
+  Newsreader_600SemiBold,
+} from "@expo-google-fonts/newsreader";
+import {
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+} from "@expo-google-fonts/manrope";
+import { router, Stack, useGlobalSearchParams, useSegments } from "expo-router";
+import { useFonts } from "expo-font";
+import { useEffect } from "react";
+import { Platform, Text, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { colors } from "../theme";
+import { useApp } from "../store";
+
+const APP = new Set([
+  "chat",
+  "call",
+  "profile",
+  "voice",
+  "memories",
+  "memory-form",
+  "plus",
+  "settings",
+  "account",
+  "notifications",
+  "display",
+  "privacy",
+]);
+
+const ONBOARD = new Set(["interests", "companion", "outfit", "vibe"]);
+
+export default function RootLayout() {
+  const [ready] = useFonts({
+    Newsreader_500Medium,
+    Newsreader_600SemiBold,
+    Manrope_400Regular,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+  });
+  const hydrated = useApp((state) => state.hydrated);
+  const signedIn = useApp((state) => state.signedIn);
+  const onboarded = useApp((state) => state.onboarded);
+  const ensureDay = useApp((state) => state.ensureDay);
+  const segments = useSegments();
+  const params = useGlobalSearchParams<{ edit?: string }>();
+
+  useEffect(() => {
+    if (Platform.OS === "web" && typeof document !== "undefined") {
+      document.body.style.background = colors.desk;
+      document.body.style.margin = "0";
+    }
+  }, []);
+
+  useEffect(() => {
+    if (hydrated) ensureDay();
+  }, [hydrated, ensureDay]);
+
+  useEffect(() => {
+    if (!hydrated || !ready) return;
+    const top = segments[0] ?? "";
+    if (!top || top === "index") return;
+    const editing = params.edit === "1";
+    if (!signedIn && top !== "welcome" && top !== "sign-in") {
+      router.replace("/welcome");
+      return;
+    }
+    if (signedIn && !onboarded && APP.has(top)) {
+      router.replace("/interests");
+      return;
+    }
+    if (signedIn && onboarded && (top === "welcome" || top === "sign-in" || (ONBOARD.has(top) && !editing))) {
+      router.replace("/chat");
+    }
+  }, [hydrated, ready, signedIn, onboarded, segments, params.edit]);
+
+  if (!ready) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.washTop, alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ fontSize: 28, color: colors.navy }}>Sidewink</Text>
+      </View>
+    );
+  }
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }} />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
