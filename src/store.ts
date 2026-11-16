@@ -97,6 +97,7 @@ type Store = Data & {
   setVoice: (id: VoiceId) => void;
   clearChat: () => void;
   clearMemories: () => void;
+  resetSetup: () => void;
   ensureDay: () => void;
 };
 
@@ -381,6 +382,8 @@ export const useApp = create<Store>()(
       clearChat: () => set({ messages: [opener(get())] }),
 
       clearMemories: () => set({ memories: [], interests: [] }),
+
+      resetSetup: () => set({ ...initial, dayKey: todayKey() }),
 
       ensureDay: () => {
         const current = get();

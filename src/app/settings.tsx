@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { BackButton, Screen } from "../components/ui";
@@ -16,6 +17,18 @@ const rows: { href: "/account" | "/notifications" | "/display" | "/privacy" | "/
 
 export default function Settings() {
   const name = useApp((state) => state.companionName);
+  const resetSetup = useApp((state) => state.resetSetup);
+  const [confirming, setConfirming] = useState(false);
+
+  function reset() {
+    if (!confirming) {
+      setConfirming(true);
+      return;
+    }
+    resetSetup();
+    router.replace("/welcome");
+  }
+
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.page}>
@@ -36,6 +49,20 @@ export default function Settings() {
               <Ionicons name="chevron-forward" size={18} color={colors.faint} />
             </Pressable>
           ))}
+          <Pressable accessibilityRole="button" onPress={reset} style={styles.row}>
+            <View style={styles.icon}>
+              <Ionicons name="refresh-outline" size={18} color={colors.navy} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>{confirming ? "Reset now" : "Reset setup"}</Text>
+              <Text style={styles.rowDetail}>
+                {confirming
+                  ? "This clears the chat and companion on this device."
+                  : "See the welcome and setup again."}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.faint} />
+          </Pressable>
         </View>
       </ScrollView>
     </Screen>
