@@ -24,9 +24,18 @@ type ScreenProps = {
   wash?: boolean;
   status?: "dark" | "light";
   background?: string;
+  edges?: ("top" | "bottom" | "left" | "right")[];
 };
 
-export function Screen({ children, footer, bleed, wash = true, status = "dark", background }: ScreenProps) {
+export function Screen({
+  children,
+  footer,
+  bleed,
+  wash = true,
+  status = "dark",
+  background,
+  edges = ["top", "bottom"],
+}: ScreenProps) {
   const { width, height } = useWindowDimensions();
   const framed = Platform.OS === "web" && width >= 540;
   const phone = framed
@@ -44,7 +53,7 @@ export function Screen({ children, footer, bleed, wash = true, status = "dark", 
         ) : null}
         {bleed}
         <StatusBar style={status === "light" ? "light" : "dark"} />
-        <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+        <SafeAreaView style={styles.safe} edges={edges}>
           <View style={styles.body}>{children}</View>
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </SafeAreaView>
