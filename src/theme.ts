@@ -1,6 +1,6 @@
 export const colors = {
   desk: "#E6EEF7",
-  mist: "#E7EEF6",
+  mist: "#D7E8FC",
   bg: "#F7F9FC",
   washTop: "#E7F1FB",
   washBottom: "#F8FAFD",

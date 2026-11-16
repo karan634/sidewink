@@ -51,33 +51,47 @@ export default function Chat() {
   return (
     <Screen wash={false} background={colors.mist} edges={["bottom"]}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <View style={[styles.banner, !full && styles.bannerQuiet, full && { paddingTop: insets.top + 10 }]}>
+        <View style={[styles.banner, !full && styles.bannerQuiet, { paddingTop: insets.top + 14 }]}>
           {full ? (
-            <>
-              <Image source={hero} style={styles.portrait} contentFit="cover" contentPosition="top" />
-              <LinearGradient
-                colors={["rgba(231,238,246,0)", colors.mist]}
-                style={styles.fade}
-              />
-            </>
+            <View style={styles.portraitSlot} pointerEvents="none">
+              <View style={styles.portraitFrame}>
+                <Image source={hero} style={styles.portrait} contentFit="cover" contentPosition="top" />
+                <LinearGradient
+                  colors={["rgba(215,232,252,0)", "rgba(215,232,252,0.2)", colors.mist]}
+                  locations={[0.2, 0.55, 1]}
+                  style={styles.fade}
+                />
+                <LinearGradient
+                  colors={[colors.mist, "rgba(215,232,252,0)"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.fadeLeft}
+                />
+                <LinearGradient
+                  colors={["rgba(215,232,252,0)", colors.mist]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.fadeRight}
+                />
+              </View>
+            </View>
           ) : null}
-          <View style={styles.bannerTop}>
-            <Text style={styles.brand}>Sidewink</Text>
-            <View style={styles.bannerActions}>
-              <Pressable accessibilityLabel="Call" hitSlop={8} onPress={() => router.push("/call")}>
-                <Ionicons name="call-outline" size={20} color={colors.navy} />
+          <View style={styles.toolbar}>
+            <Pressable accessibilityLabel="Profile" onPress={() => router.push("/profile")} style={styles.namePill}>
+              <Text numberOfLines={1} style={styles.nameText}>
+                {companionName}
+              </Text>
+              <Ionicons name="chevron-forward" size={15} color={colors.navy} />
+            </Pressable>
+            <View style={styles.toolbarActions}>
+              <Pressable accessibilityLabel="Call" onPress={() => router.push("/call")} style={styles.round}>
+                <Ionicons name="call" size={16} color={colors.white} />
               </Pressable>
-              <Pressable accessibilityLabel="Settings" hitSlop={8} onPress={() => router.push("/settings")}>
-                <Ionicons name="ellipsis-horizontal" size={22} color={colors.navy} />
+              <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} style={styles.round}>
+                <Ionicons name="ellipsis-horizontal" size={18} color={colors.white} />
               </Pressable>
             </View>
           </View>
-          <Pressable onPress={() => router.push("/profile")} style={styles.who}>
-            <Text style={styles.whoText}>
-              {companionName}
-              <Text style={styles.whoRole}> · AI companion</Text>
-            </Text>
-          </Pressable>
         </View>
 
         <ScrollView
@@ -92,11 +106,17 @@ export default function Chat() {
               ? outfitOf(message.image.companionId, message.image.outfitId).image
               : undefined;
             return (
-              <View key={message.id} style={[styles.bubbleWrap, mine && styles.bubbleWrapMine]}>
-                <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
-                  {image ? <Image source={image} style={styles.shot} contentFit="cover" contentPosition="top" /> : null}
-                  <Text style={[styles.bubbleText, mine && styles.mineText]}>{message.text}</Text>
-                </View>
+              <View key={message.id} style={[styles.bubbleWrap, mine && styles.bubbleWrapMine, image ? styles.cardWrap : null]}>
+                {image ? (
+                  <View style={styles.card}>
+                    <Image source={image} style={styles.shot} contentFit="cover" contentPosition="top" />
+                    <Text style={styles.caption}>{message.text}</Text>
+                  </View>
+                ) : (
+                  <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
+                    <Text style={[styles.bubbleText, mine && styles.mineText]}>{message.text}</Text>
+                  </View>
+                )}
                 {message.kept ? (
                   <Pressable onPress={() => router.push("/memories")}>
                     <Text style={styles.kept}>Kept · {message.kept}</Text>
@@ -114,22 +134,24 @@ export default function Chat() {
         ) : null}
 
         <View style={styles.composer}>
-          <Pressable accessibilityLabel="Today's picture" onPress={() => sendPicture()} style={styles.plus}>
-            <Ionicons name="add" size={22} color={colors.navy} />
+          <Pressable accessibilityLabel="Today's picture" onPress={() => sendPicture()} hitSlop={8}>
+            <Ionicons name="add" size={24} color={colors.navy} />
           </Pressable>
-          <Pressable accessibilityLabel="Call" onPress={() => router.push("/call")} hitSlop={6}>
+          <View style={styles.divider} />
+          <Pressable accessibilityLabel="Start a call" onPress={() => router.push("/call")} hitSlop={8}>
             <Ionicons name="mic-outline" size={20} color={colors.navy} />
           </Pressable>
           <Field
             value={text}
             onChangeText={setText}
             placeholder={`Message ${companionName}`}
+            placeholderTextColor="#8EA0B8"
             onSubmitEditing={send}
             returnKeyType="send"
             style={styles.input}
           />
-          <Pressable accessibilityLabel="Send" onPress={send} disabled={!canSend} hitSlop={6}>
-            <Ionicons name="paper-plane-outline" size={20} color={canSend ? colors.navy : colors.faint} />
+          <Pressable accessibilityLabel="Send" onPress={send} disabled={!canSend} style={styles.send}>
+            <Ionicons name="paper-plane" size={16} color={colors.white} />
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -139,84 +161,101 @@ export default function Chat() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  banner: { height: 318, paddingHorizontal: 18, justifyContent: "flex-start", overflow: "hidden" },
-  bannerQuiet: { height: 92, paddingTop: 12 },
-  portrait: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: -150,
-    bottom: 0,
+  banner: { height: 246, paddingHorizontal: 16 },
+  bannerQuiet: { height: 78 },
+  portraitSlot: { position: "absolute", top: 0, left: 0, right: 0, height: 240, alignItems: "center" },
+  portraitFrame: { width: 360, height: 240, overflow: "hidden" },
+  portrait: { width: 360, height: 250, zIndex: 0 },
+  fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 130, zIndex: 1 },
+  fadeLeft: { position: "absolute", top: 0, bottom: 0, left: 0, width: 72, zIndex: 1 },
+  fadeRight: { position: "absolute", top: 0, bottom: 0, right: 0, width: 72, zIndex: 1 },
+  toolbar: { zIndex: 2, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  namePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    maxWidth: "62%",
+    height: 36,
+    paddingLeft: 14,
+    paddingRight: 10,
+    borderRadius: 18,
+    backgroundColor: colors.white,
+    shadowColor: "#1B2744",
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
   },
-  fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 110 },
-  bannerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  brand: {
-    fontFamily: font.sansSemi,
-    fontSize: 22,
-    color: colors.navy,
-    letterSpacing: -0.4,
-    textShadowColor: "rgba(255,255,255,0.85)",
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 8,
+  nameText: { flexShrink: 1, fontFamily: font.sansSemi, fontSize: 15, color: colors.navy },
+  toolbarActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  round: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.navy,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  bannerActions: { flexDirection: "row", alignItems: "center", gap: 16 },
-  who: { marginTop: 2 },
-  whoText: {
-    fontFamily: font.sansSemi,
-    fontSize: 14,
-    color: colors.navy,
-    textShadowColor: "rgba(255,255,255,0.9)",
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 8,
-  },
-  whoRole: { fontFamily: font.sans, color: colors.muted },
-  messages: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, gap: 10 },
+  messages: { paddingHorizontal: 16, paddingTop: 2, paddingBottom: 14, gap: 12 },
   bubbleWrap: { alignSelf: "flex-start", maxWidth: "78%" },
   bubbleWrapMine: { alignSelf: "flex-end" },
-  bubble: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12 },
+  cardWrap: { maxWidth: "76%" },
+  bubble: { borderRadius: 22, paddingHorizontal: 16, paddingVertical: 12 },
   theirs: {
     backgroundColor: colors.white,
     shadowColor: "#1B2744",
     shadowOpacity: 0.05,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
   },
   mine: { backgroundColor: colors.navy },
-  bubbleText: { fontFamily: font.sans, fontSize: 15, lineHeight: 21, color: colors.navy },
+  bubbleText: { fontFamily: font.sansMedium, fontSize: 16, lineHeight: 22, color: colors.navy },
   mineText: { color: colors.white },
-  shot: { width: 168, height: 200, borderRadius: 14, marginBottom: 8 },
-  kept: { marginTop: 4, marginLeft: 6, fontFamily: font.sansMedium, fontSize: 12, color: colors.muted },
+  card: {
+    backgroundColor: colors.white,
+    borderRadius: 22,
+    padding: 8,
+    paddingBottom: 12,
+    shadowColor: "#1B2744",
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  shot: { width: 248, height: 210, borderRadius: 16 },
+  caption: { marginTop: 10, marginHorizontal: 6, fontFamily: font.sansMedium, fontSize: 16, lineHeight: 22, color: colors.navy },
+  kept: { marginTop: 4, marginLeft: 8, fontFamily: font.sansMedium, fontSize: 12, color: colors.muted },
   cap: { marginHorizontal: 16, marginBottom: 8, backgroundColor: colors.white, borderRadius: 14, padding: 10 },
   capText: { fontFamily: font.sansMedium, fontSize: 13, color: colors.navy },
   composer: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
     marginHorizontal: 14,
-    marginBottom: 10,
-    paddingLeft: 6,
-    paddingRight: 14,
-    height: 54,
-    borderRadius: 27,
+    marginBottom: 12,
+    paddingLeft: 16,
+    paddingRight: 6,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: colors.white,
     shadowColor: "#1B2744",
-    shadowOpacity: 0.06,
-    shadowRadius: 14,
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
     shadowOffset: { width: 0, height: 4 },
   },
-  plus: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.icon,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  divider: { width: 1, height: 22, backgroundColor: "#D3DEEA" },
   input: {
     flex: 1,
     height: 44,
     borderWidth: 0,
     backgroundColor: "transparent",
     paddingHorizontal: 0,
+    fontSize: 16,
+  },
+  send: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.navy,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
