@@ -16,15 +16,15 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Field, Screen } from "../components/ui";
-import { companionById, outfitOf } from "../data";
+import { outfitOf } from "../data";
 import { useApp } from "../store";
 import { colors, font, limits } from "../theme";
 
 const chatBackground = require("../../assets/chat-background.png");
+const chatHeader = require("../../assets/chat-header.png");
 
 export default function Chat() {
   const companionName = useApp((state) => state.companionName);
-  const companionId = useApp((state) => state.companionId);
   const messages = useApp((state) => state.messages);
   const display = useApp((state) => state.display);
   const plus = useApp((state) => state.plus);
@@ -45,11 +45,8 @@ export default function Chat() {
   const framed = Platform.OS === "web" && width >= 540;
   const screenH = framed ? Math.min(height - 36, 844) : height;
   const screenW = framed ? 390 : width;
-  const hero = companionById(companionId).hero;
   const full = display === "full";
-  const band = full ? Math.round(screenH * 0.2) : 78;
-  const sharpW = Math.round(Math.min(screenW * 0.72, band * 1.15));
-  const sharpLeft = Math.max(0, Math.round(screenW * 0.58 - sharpW / 2));
+  const band = full ? Math.round(screenW * (809 / 1942)) : 78;
   const capped = !plus && messagesToday >= limits.freeMessages;
   const canSend = text.trim().length > 0;
 
@@ -129,21 +126,12 @@ export default function Chat() {
         <View style={[styles.banner, { height: band, paddingTop: insets.top + 12 }]}>
           {full ? (
             <View ref={attachBottomFade} style={[styles.portraitSlot, { height: band }]} pointerEvents="none">
-              <Image
-                source={hero}
-                style={StyleSheet.absoluteFill}
-                contentFit="cover"
-                contentPosition={{ left: "18%", top: "0%" }}
-                blurRadius={30}
-              />
-              <View ref={attachSideFade} style={[styles.sharp, { width: sharpW, height: band, left: sharpLeft }]}>
-                <Image source={hero} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" />
-              </View>
+              <Image source={chatHeader} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="center" />
               {Platform.OS === "web" ? null : (
                 <LinearGradient
                   colors={["rgba(201,228,253,0)", "#C9E4FD"]}
-                  locations={[0.2, 1]}
-                  style={[styles.fade, { height: Math.round(band * 0.4) }]}
+                  locations={[0.35, 1]}
+                  style={[styles.fade, { height: Math.round(band * 0.22) }]}
                 />
               )}
             </View>
@@ -288,7 +276,6 @@ const styles = StyleSheet.create({
   },
   banner: { overflow: "hidden" },
   portraitSlot: { position: "absolute", top: 0, left: 0, right: 0, overflow: "hidden" },
-  sharp: { position: "absolute", top: 0, overflow: "hidden" },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0 },
   toolbar: {
     zIndex: 2,
@@ -476,11 +463,7 @@ function paintMask(node: unknown, image: string, composite?: { webkit: string; s
 }
 
 function attachBottomFade(node: unknown) {
-  paintMask(node, "linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%)");
-}
-
-function attachSideFade(node: unknown) {
-  paintMask(node, "linear-gradient(to right, transparent 0%, #000 42%, #000 88%, transparent 100%)");
+  paintMask(node, "linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%)");
 }
 
 function ChatBackground() {
