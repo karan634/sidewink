@@ -27,9 +27,16 @@ export default function Chat() {
   const plus = useApp((state) => state.plus);
   const messagesToday = useApp((state) => state.messagesToday);
   const sendMessage = useApp((state) => state.sendMessage);
+  const sendVoice = useApp((state) => state.sendVoice);
   const sendPicture = useApp((state) => state.sendPicture);
   const [text, setText] = useState("");
+  const [recording, setRecording] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const elapsedRef = useRef(0);
+  const live = useRef(false);
   const insets = useSafeAreaInsets();
   const hero = companionById(companionId).hero;
   const full = display === "full";
@@ -40,6 +47,54 @@ export default function Chat() {
     const timer = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 40);
     return () => clearTimeout(timer);
   }, [messages.length]);
+
+  useEffect(() => {
+    if (!recording) return;
+    const start = Date.now();
+    const timer = setInterval(() => {
+      const next = (Date.now() - start) / 1000;
+      elapsedRef.current = next;
+      setElapsed(next);
+      if (next >= 60) stopRecording(true);
+    }, 80);
+    return () => clearInterval(timer);
+  }, [recording]);
+
+  useEffect(() => {
+    if (!playingId) return;
+    const note = messages.find((item) => item.id === playingId)?.voice;
+    if (!note) return;
+    const start = Date.now();
+    const timer = setInterval(() => {
+      const ratio = (Date.now() - start) / 1000 / note.seconds;
+      if (ratio >= 1) {
+        setPlayingId(null);
+        setProgress(0);
+        return;
+      }
+      setProgress(ratio);
+    }, 80);
+    return () => clearInterval(timer);
+  }, [playingId, messages]);
+
+  function stopRecording(sendIt: boolean) {
+    if (!live.current) return;
+    live.current = false;
+    const seconds = elapsedRef.current;
+    elapsedRef.current = 0;
+    setRecording(false);
+    setElapsed(0);
+    if (sendIt && seconds >= 0.4) sendVoice(seconds);
+  }
+
+  function beginRecording() {
+    if (capped || live.current) return;
+    setPlayingId(null);
+    live.current = true;
+    elapsedRef.current = 0;
+    setElapsed(0);
+    setRecording(true);
+  }
 
   function send() {
     if (!canSend) return;
@@ -102,6 +157,36 @@ export default function Chat() {
         >
           {messages.map((message) => {
             const mine = message.from === "you";
+            if (message.voice) {
+              const playing = playingId === message.id;
+              return (
+                <View key={message.id} style={[styles.bubbleWrap, styles.bubbleWrapMine, styles.voiceWrap]}>
+                  <Pressable
+                    accessibilityLabel={playing ? "Pause voice message" : "Play voice message"}
+                    onPress={() => {
+                      setProgress(0);
+                      setPlayingId(playing ? null : message.id);
+                    }}
+                    style={styles.voice}
+                  >
+                    <View style={styles.play}>
+                      <Ionicons
+                        name={playing ? "pause" : "play"}
+                        size={14}
+                        color={colors.navy}
+                        style={playing ? undefined : styles.playIcon}
+                      />
+                    </View>
+                    <Waveform bars={message.voice.bars} color={colors.white} progress={playing ? progress : 0} />
+                    <Text style={styles.voiceTime}>{clock(message.voice.seconds)}</Text>
+                  </Pressable>
+                  <View style={styles.delivered}>
+                    <Ionicons name="checkmark-done" size={14} color="#8EA0B8" />
+                    <Text style={styles.deliveredText}>Delivered</Text>
+                  </View>
+                </View>
+              );
+            }
             const image = message.image
               ? outfitOf(message.image.companionId, message.image.outfitId).image
               : undefined;
@@ -133,27 +218,43 @@ export default function Chat() {
           </Pressable>
         ) : null}
 
-        <View style={styles.composer}>
-          <Pressable accessibilityLabel="Today's picture" onPress={() => sendPicture()} hitSlop={8}>
-            <Ionicons name="add" size={24} color={colors.navy} />
-          </Pressable>
-          <View style={styles.divider} />
-          <Pressable accessibilityLabel="Start a call" onPress={() => router.push("/call")} hitSlop={8}>
-            <Ionicons name="mic-outline" size={20} color={colors.navy} />
-          </Pressable>
-          <Field
-            value={text}
-            onChangeText={setText}
-            placeholder={`Message ${companionName}`}
-            placeholderTextColor="#8EA0B8"
-            onSubmitEditing={send}
-            returnKeyType="send"
-            style={styles.input}
-          />
-          <Pressable accessibilityLabel="Send" onPress={send} disabled={!canSend} style={styles.send}>
-            <Ionicons name="paper-plane" size={16} color={colors.white} />
-          </Pressable>
-        </View>
+        {recording ? (
+          <View style={styles.recording}>
+            <Pressable accessibilityLabel="Cancel recording" onPress={() => stopRecording(false)} style={styles.cancel}>
+              <Ionicons name="close" size={22} color={colors.navy} />
+            </Pressable>
+            <View style={styles.recordPill}>
+              <View style={styles.dot} />
+              <Text style={styles.recordTime}>{clock(elapsed)}</Text>
+              <Waveform color="#7E93AD" live tick={elapsed} />
+            </View>
+            <Pressable accessibilityLabel="Stop recording" onPress={() => stopRecording(true)} style={styles.stop}>
+              <View style={styles.stopSquare} />
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.composer}>
+            <Pressable accessibilityLabel="Today's picture" onPress={() => sendPicture()} hitSlop={8}>
+              <Ionicons name="add" size={24} color={colors.navy} />
+            </Pressable>
+            <View style={styles.divider} />
+            <Pressable accessibilityLabel="Record a voice message" onPress={beginRecording} hitSlop={8}>
+              <Ionicons name="mic-outline" size={20} color={colors.navy} />
+            </Pressable>
+            <Field
+              value={text}
+              onChangeText={setText}
+              placeholder={`Message ${companionName}`}
+              placeholderTextColor="#8EA0B8"
+              onSubmitEditing={send}
+              returnKeyType="send"
+              style={styles.input}
+            />
+            <Pressable accessibilityLabel="Send" onPress={send} disabled={!canSend} style={styles.send}>
+              <Ionicons name="paper-plane" size={16} color={colors.white} />
+            </Pressable>
+          </View>
+        )}
       </KeyboardAvoidingView>
     </Screen>
   );
@@ -258,4 +359,120 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  voiceWrap: { alignItems: "flex-end", maxWidth: "86%" },
+  voice: {
+    width: 276,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.navy,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingLeft: 6,
+    paddingRight: 14,
+  },
+  play: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  playIcon: { marginLeft: 2 },
+  voiceTime: { color: colors.white, fontFamily: font.sansSemi, fontSize: 13, minWidth: 36, textAlign: "right" },
+  delivered: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4, alignSelf: "flex-end" },
+  deliveredText: { fontFamily: font.sansMedium, fontSize: 12, color: "#8EA0B8" },
+  recording: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginHorizontal: 14,
+    marginBottom: 12,
+    height: 56,
+  },
+  cancel: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#1B2744",
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  recordPill: {
+    flex: 1,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: colors.white,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    shadowColor: "#1B2744",
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.red },
+  recordTime: { fontFamily: font.sansSemi, fontSize: 15, color: colors.navy, minWidth: 36 },
+  stop: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.navy,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stopSquare: { width: 14, height: 14, borderRadius: 3, backgroundColor: colors.white },
+  wave: { flex: 1, flexDirection: "row", alignItems: "center", gap: 2, height: 28, overflow: "hidden" },
 });
+
+function clock(seconds: number) {
+  const whole = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(whole / 60);
+  const remain = whole % 60;
+  return `${minutes}:${remain.toString().padStart(2, "0")}`;
+}
+
+function Waveform({
+  bars,
+  color,
+  live,
+  tick = 0,
+  progress = 0,
+}: {
+  bars?: number[];
+  color: string;
+  live?: boolean;
+  tick?: number;
+  progress?: number;
+}) {
+  const count = live ? 24 : (bars?.length ?? 28);
+  const values =
+    bars ??
+    Array.from({ length: count }, (_, index) => 0.25 + Math.abs(Math.sin(index * 0.85 + tick * 6)) * 0.75);
+  return (
+    <View style={styles.wave}>
+      {values.map((value, index) => {
+        const trailing = live && index > count - 7;
+        const heard = !live && index / values.length < progress;
+        return (
+          <View
+            key={index}
+            style={{
+              width: trailing ? 3 : 2,
+              height: trailing ? 3 : 4 + value * 16,
+              borderRadius: 2,
+              backgroundColor: color,
+              opacity: trailing ? 0.45 : progress > 0 ? (heard ? 1 : 0.4) : 0.95,
+            }}
+          />
+        );
+      })}
+    </View>
+  );
+}

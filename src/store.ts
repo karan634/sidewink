@@ -24,6 +24,7 @@ export type ChatMessage = {
   text: string;
   kept?: string;
   image?: { companionId: string; outfitId: string };
+  voice?: { seconds: number; bars: number[] };
   createdAt: number;
 };
 
@@ -64,6 +65,7 @@ type Store = Data & {
   setUserName: (name: string) => void;
   finishOnboarding: () => void;
   sendMessage: (text: string) => { ok: boolean };
+  sendVoice: (seconds: number) => { ok: boolean };
   sendPicture: () => { ok: boolean; reason?: "limit" };
   addExchange: (text: string) => string;
   addMemory: (group: MemoryGroup, text: string) => void;
@@ -185,6 +187,35 @@ export const useApp = create<Store>()(
         const current = rolled(get());
         const reply = respond(current, trimmed, true);
         set(reply.patch);
+        return { ok: true };
+      },
+
+      sendVoice: (seconds) => {
+        const length = Math.min(60, Math.max(1, Math.round(seconds)));
+        const current = rolled(get());
+        if (!current.plus && current.messagesToday >= limits.freeMessages) {
+          set(current);
+          return { ok: false };
+        }
+        const heard =
+          current.vibe === "romantic"
+            ? "I heard you. I'm right here."
+            : current.vibe === "flirty"
+              ? "That voice. I'm keeping it."
+              : "I heard you. Say more if you want.";
+        const you: ChatMessage = {
+          id: uid(),
+          from: "you",
+          text: "",
+          voice: { seconds: length, bars: voiceBars(length * 97 + current.messages.length) },
+          createdAt: Date.now(),
+        };
+        const them: ChatMessage = { id: uid(), from: "them", text: heard, createdAt: Date.now() };
+        set({
+          ...dayPatch(current),
+          messages: [...current.messages, you, them],
+          messagesToday: current.messagesToday + 1,
+        });
         return { ok: true };
       },
 
@@ -322,6 +353,14 @@ export const useApp = create<Store>()(
 
 if (useApp.persist.hasHydrated()) {
   useApp.setState({ hydrated: true });
+}
+
+function voiceBars(seed: number) {
+  let n = Math.abs(seed) % 2147483646 || 1;
+  return Array.from({ length: 32 }, () => {
+    n = (n * 48271) % 2147483647;
+    return 0.3 + (n % 70) / 100;
+  });
 }
 
 function dayPatch(data: Data) {
