@@ -20,6 +20,8 @@ import { companionById, outfitOf } from "../data";
 import { useApp } from "../store";
 import { colors, font, limits } from "../theme";
 
+const chatBackground = require("../../assets/chat-background.png");
+
 export default function Chat() {
   const companionName = useApp((state) => state.companionName);
   const companionId = useApp((state) => state.companionId);
@@ -122,7 +124,7 @@ export default function Chat() {
   }
 
   return (
-    <Screen wash={false} background={colors.hourSky} edges={["bottom"]} bleed={<BlueHour />}>
+    <Screen wash={false} background="#C8E4FD" edges={["bottom"]} bleed={<ChatBackground />}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[styles.banner, { height: band, paddingTop: insets.top + 12 }]}>
           {full ? (
@@ -139,7 +141,7 @@ export default function Chat() {
               </View>
               {Platform.OS === "web" ? null : (
                 <LinearGradient
-                  colors={["rgba(183,214,243,0)", colors.hourSky]}
+                  colors={["rgba(201,228,253,0)", "#C9E4FD"]}
                   locations={[0.2, 1]}
                   style={[styles.fade, { height: Math.round(band * 0.4) }]}
                 />
@@ -481,26 +483,10 @@ function attachSideFade(node: unknown) {
   paintMask(node, "linear-gradient(to right, transparent 0%, #000 42%, #000 88%, transparent 100%)");
 }
 
-function BlueHour() {
+function ChatBackground() {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <LinearGradient
-        colors={[colors.hourTop, colors.hourSky, colors.hourPowder, colors.hourLower, colors.hourDeep]}
-        locations={[0, 0.2, 0.5, 0.78, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-      <LinearGradient
-        colors={["rgba(90,128,176,0.42)", "rgba(90,128,176,0)"]}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 0.3, y: 0.5 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <LinearGradient
-        colors={["rgba(90,128,176,0)", "rgba(90,128,176,0.42)"]}
-        start={{ x: 0.7, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={StyleSheet.absoluteFill}
-      />
+      <Image source={chatBackground} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="center" />
     </View>
   );
 }
