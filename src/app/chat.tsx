@@ -10,6 +10,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -38,8 +39,14 @@ export default function Chat() {
   const elapsedRef = useRef(0);
   const live = useRef(false);
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const framed = Platform.OS === "web" && width >= 540;
+  const screenH = framed ? Math.min(height - 36, 844) : height;
+  const screenW = framed ? 390 : width;
   const hero = companionById(companionId).hero;
   const full = display === "full";
+  const band = full ? Math.max(150, Math.round(screenH * 0.2)) : 78;
+  const portraitW = Math.round(Math.min(screenW * 0.62, band * 1.05));
   const capped = !plus && messagesToday >= limits.freeMessages;
   const canSend = text.trim().length > 0;
 
@@ -104,31 +111,21 @@ export default function Chat() {
   }
 
   return (
-    <Screen wash={false} background={colors.mist} edges={["bottom"]}>
+    <Screen wash={false} background={colors.hourSky} edges={["bottom"]} bleed={<BlueHour />}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <View style={[styles.banner, !full && styles.bannerQuiet, { paddingTop: insets.top + 14 }]}>
+        <View style={[styles.banner, { height: band, paddingTop: insets.top + 12 }]}>
           {full ? (
-            <View style={styles.portraitSlot} pointerEvents="none">
-              <View style={styles.portraitFrame}>
-                <Image source={hero} style={styles.portrait} contentFit="cover" contentPosition="top" />
-                <LinearGradient
-                  colors={["rgba(215,232,252,0)", "rgba(215,232,252,0.2)", colors.mist]}
-                  locations={[0.2, 0.55, 1]}
-                  style={styles.fade}
-                />
-                <LinearGradient
-                  colors={[colors.mist, "rgba(215,232,252,0)"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.fadeLeft}
-                />
-                <LinearGradient
-                  colors={["rgba(215,232,252,0)", colors.mist]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.fadeRight}
-                />
+            <View style={[styles.portraitSlot, { height: band }]} pointerEvents="none">
+              <View ref={attachPortraitMask} style={[styles.portraitFrame, { width: portraitW, height: band }]}>
+                <Image source={hero} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" />
               </View>
+              {Platform.OS === "web" ? null : (
+                <LinearGradient
+                  colors={["rgba(197,223,246,0)", colors.hourSky]}
+                  locations={[0.15, 1]}
+                  style={[styles.fade, { height: Math.round(band * 0.46) }]}
+                />
+              )}
             </View>
           ) : null}
           <View style={styles.toolbar}>
@@ -181,7 +178,7 @@ export default function Chat() {
                     <Text style={styles.voiceTime}>{clock(message.voice.seconds)}</Text>
                   </Pressable>
                   <View style={styles.delivered}>
-                    <Ionicons name="checkmark-done" size={14} color="#8EA0B8" />
+                    <Ionicons name="checkmark-done" size={14} color="#5C7190" />
                     <Text style={styles.deliveredText}>Delivered</Text>
                   </View>
                 </View>
@@ -262,14 +259,10 @@ export default function Chat() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  banner: { height: 246, paddingHorizontal: 16 },
-  bannerQuiet: { height: 78 },
-  portraitSlot: { position: "absolute", top: 0, left: 0, right: 0, height: 240, alignItems: "center" },
-  portraitFrame: { width: 360, height: 240, overflow: "hidden" },
-  portrait: { width: 360, height: 250, zIndex: 0 },
-  fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 130, zIndex: 1 },
-  fadeLeft: { position: "absolute", top: 0, bottom: 0, left: 0, width: 72, zIndex: 1 },
-  fadeRight: { position: "absolute", top: 0, bottom: 0, right: 0, width: 72, zIndex: 1 },
+  banner: { paddingHorizontal: 16 },
+  portraitSlot: { position: "absolute", top: 0, left: 0, right: 0, alignItems: "center" },
+  portraitFrame: { overflow: "hidden" },
+  fade: { position: "absolute", left: 0, right: 0, bottom: 0 },
   toolbar: { zIndex: 2, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   namePill: {
     flexDirection: "row",
@@ -296,7 +289,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  messages: { paddingHorizontal: 16, paddingTop: 2, paddingBottom: 14, gap: 12 },
+  messages: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 14, gap: 12 },
   bubbleWrap: { alignSelf: "flex-start", maxWidth: "78%" },
   bubbleWrapMine: { alignSelf: "flex-end" },
   cardWrap: { maxWidth: "76%" },
@@ -382,7 +375,7 @@ const styles = StyleSheet.create({
   playIcon: { marginLeft: 2 },
   voiceTime: { color: colors.white, fontFamily: font.sansSemi, fontSize: 13, minWidth: 36, textAlign: "right" },
   delivered: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4, alignSelf: "flex-end" },
-  deliveredText: { fontFamily: font.sansMedium, fontSize: 12, color: "#8EA0B8" },
+  deliveredText: { fontFamily: font.sansMedium, fontSize: 12, color: "#5C7190" },
   recording: {
     flexDirection: "row",
     alignItems: "center",
@@ -430,6 +423,47 @@ const styles = StyleSheet.create({
   stopSquare: { width: 14, height: 14, borderRadius: 3, backgroundColor: colors.white },
   wave: { flex: 1, flexDirection: "row", alignItems: "center", gap: 2, height: 28, overflow: "hidden" },
 });
+
+function attachPortraitMask(node: unknown) {
+  if (Platform.OS !== "web" || !node || typeof node !== "object") return;
+  const host = node as HTMLElement & { getNativeScrollRef?: () => HTMLElement };
+  const el = host.style ? host : host.getNativeScrollRef?.();
+  if (!el?.style) return;
+  const vertical = "linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%)";
+  const horizontal = "linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%)";
+  el.style.setProperty("-webkit-mask-image", `${vertical}, ${horizontal}`);
+  el.style.setProperty("mask-image", `${vertical}, ${horizontal}`);
+  el.style.setProperty("-webkit-mask-composite", "destination-in");
+  el.style.setProperty("mask-composite", "intersect");
+  el.style.setProperty("-webkit-mask-repeat", "no-repeat");
+  el.style.setProperty("mask-repeat", "no-repeat");
+  el.style.setProperty("-webkit-mask-size", "100% 100%");
+  el.style.setProperty("mask-size", "100% 100%");
+}
+
+function BlueHour() {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <LinearGradient
+        colors={[colors.hourTop, colors.hourSky, colors.hourPowder, colors.hourLower, colors.hourDeep]}
+        locations={[0, 0.2, 0.5, 0.78, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+      <LinearGradient
+        colors={["rgba(90,128,176,0.42)", "rgba(90,128,176,0)"]}
+        start={{ x: 0, y: 0.5 }}
+        end={{ x: 0.3, y: 0.5 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <LinearGradient
+        colors={["rgba(90,128,176,0)", "rgba(90,128,176,0.42)"]}
+        start={{ x: 0.7, y: 0.5 }}
+        end={{ x: 1, y: 0.5 }}
+        style={StyleSheet.absoluteFill}
+      />
+    </View>
+  );
+}
 
 function clock(seconds: number) {
   const whole = Math.max(0, Math.floor(seconds));
