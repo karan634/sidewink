@@ -17,8 +17,8 @@ export default function Welcome() {
         <View style={StyleSheet.absoluteFill}>
           <Image source={companions[0].hero} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" />
           <LinearGradient
-            colors={["rgba(20,32,51,0.05)", "rgba(20,32,51,0.08)", "rgba(12,18,32,0.88)"]}
-            locations={[0, 0.45, 1]}
+            colors={["rgba(20,32,51,0)", "rgba(20,32,51,0.02)", "rgba(16,24,40,0.62)"]}
+            locations={[0, 0.52, 1]}
             style={StyleSheet.absoluteFill}
           />
         </View>
@@ -35,6 +35,6 @@ export default function Welcome() {
 
 const styles = StyleSheet.create({
   copy: { flex: 1, justifyContent: "flex-end", paddingHorizontal: 24, paddingBottom: 18 },
-  brand: { fontFamily: font.sansSemi, fontSize: 18, color: colors.white, marginBottom: 8 },
-  title: { fontFamily: font.serif, fontSize: 42, lineHeight: 46, color: colors.white },
+  brand: { fontFamily: font.sansSemi, fontSize: 20, color: colors.white, marginBottom: 6, letterSpacing: -0.3 },
+  title: { fontFamily: font.serif, fontSize: 40, lineHeight: 44, color: colors.white, maxWidth: 280 },
 });

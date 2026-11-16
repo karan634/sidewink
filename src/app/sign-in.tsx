@@ -47,7 +47,7 @@ export default function SignIn() {
           <AuthButton icon="logo-apple" label="Continue with Apple" onPress={() => enter({ provider: "apple" })} />
           <AuthButton icon="logo-google" label="Continue with Google" onPress={() => enter({ provider: "google" })} />
         </View>
-        <Text style={styles.note}>On this device only. Apple and Google are a demo sign-in.</Text>
+        <Text style={styles.note}>Stays on this device.</Text>
       </View>
       {emailOpen ? (
         <View style={styles.overlay}>
@@ -90,10 +90,10 @@ function AuthButton({
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, paddingHorizontal: 24, paddingTop: 72 },
-  brand: { fontFamily: font.sansSemi, fontSize: 36, color: colors.navy, textAlign: "center" },
-  sub: { fontFamily: font.sans, fontSize: 16, color: colors.muted, textAlign: "center", marginTop: 8 },
-  stack: { marginTop: 56, gap: 12 },
+  page: { flex: 1, paddingHorizontal: 28, paddingTop: 108 },
+  brand: { fontFamily: font.sansSemi, fontSize: 40, color: colors.navy, textAlign: "center", letterSpacing: -0.6 },
+  sub: { fontFamily: font.sans, fontSize: 16, color: colors.muted, textAlign: "center", marginTop: 10 },
+  stack: { marginTop: 64, gap: 14 },
   note: {
     marginTop: 22,
     textAlign: "center",

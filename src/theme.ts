@@ -1,18 +1,18 @@
 export const colors = {
-  desk: "#D5DEEC",
-  bg: "#F5F7FB",
-  washTop: "#E5EDF8",
-  washBottom: "#F7F9FC",
+  desk: "#E6EEF7",
+  bg: "#F7F9FC",
+  washTop: "#E7F1FB",
+  washBottom: "#F8FAFD",
   navy: "#1B2744",
   ink: "#1B2744",
-  muted: "#7E8BA3",
-  faint: "#A4AEC2",
-  line: "#E3E9F2",
+  muted: "#7B879C",
+  faint: "#A3AEC2",
+  line: "#E6EDF5",
   white: "#FFFFFF",
   red: "#E5484D",
-  icon: "#E7EEF8",
-  example: "#E7EEF8",
-  scrim: "rgba(15, 23, 42, 0.55)",
+  icon: "#E8F0FA",
+  example: "#E8F0FA",
+  scrim: "rgba(15, 23, 42, 0.45)",
 };
 
 export const font = {

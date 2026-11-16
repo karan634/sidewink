@@ -30,7 +30,7 @@ export function Screen({ children, footer, bleed, wash = true, status = "dark", 
   const { width, height } = useWindowDimensions();
   const framed = Platform.OS === "web" && width >= 540;
   const phone = framed
-    ? { width: 400, height: Math.min(height - 28, 860), borderRadius: 32 }
+    ? { width: 390, height: Math.min(height - 36, 844), borderRadius: 40 }
     : { flex: 1 as const, width: "100%" as const };
 
   return (
@@ -131,6 +131,7 @@ export function Choice({
       onPress={onPress}
       style={[styles.chip, selected && styles.chipOn]}
     >
+      {selected ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
       <Text style={[styles.chipText, selected && styles.chipTextOn]}>{label}</Text>
     </Pressable>
   );
@@ -156,9 +157,9 @@ const styles = StyleSheet.create({
   },
   phoneFrame: {
     shadowColor: "#1B2744",
-    shadowOpacity: 0.18,
-    shadowRadius: 28,
-    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.12,
+    shadowRadius: 40,
+    shadowOffset: { width: 0, height: 18 },
   },
   safe: { flex: 1 },
   body: { flex: 1 },
@@ -194,12 +195,17 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderRadius: 999,
     backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.line,
+    shadowColor: "#1B2744",
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
   },
   chipOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { fontFamily: font.sansMedium, fontSize: 14, color: colors.navy },
