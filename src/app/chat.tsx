@@ -20,8 +20,6 @@ import { lookOf, outfitOf } from "../data";
 import { useApp } from "../store";
 import { colors, font, limits } from "../theme";
 
-const chatBackground = require("../../assets/chat-background.png");
-
 export default function Chat() {
   const companionName = useApp((state) => state.companionName);
   const companionId = useApp((state) => state.companionId);
@@ -48,7 +46,21 @@ export default function Chat() {
   const screenW = framed ? 390 : width;
   const full = display === "full";
   const look = lookOf(companionId, outfitId);
-  const band = full ? (look.wide ? Math.round(screenW * (809 / 1942)) : Math.round(screenH * 0.2)) : 78;
+  const band = full
+    ? Math.round(Math.min(look.wide ? screenW * (809 / 1942) : screenW * 0.52, screenH * 0.3))
+    : 72;
+  const portraitH = look.wide ? band : Math.round(band / 0.52);
+  const portraitW = look.wide ? screenW : Math.round(portraitH * (864 / 1152));
+  const portraitTop = look.wide ? 0 : Math.round(-portraitH * 0.16);
+  const sideMask = look.wide
+    ? ""
+    : (() => {
+        const left = (screenW - portraitW) / 2 / screenW;
+        const right = left + portraitW / screenW;
+        const inset = (right - left) * 0.22;
+        const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
+        return `linear-gradient(to right, transparent ${pct(left)}, #000 ${pct(left + inset)}, #000 ${pct(right - inset)}, transparent ${pct(right)})`;
+      })();
   const capped = !plus && messagesToday >= limits.freeMessages;
   const canSend = text.trim().length > 0;
 
@@ -123,22 +135,26 @@ export default function Chat() {
   }
 
   return (
-    <Screen wash={false} background="#C8E4FD" edges={["bottom"]} bleed={<ChatBackground />}>
+    <Screen wash={false} background={look.wash.mid} edges={["bottom"]} bleed={<ChatWash wash={look.wash} />}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[styles.banner, { height: band, paddingTop: insets.top + 12 }]}>
           {full ? (
-            <View ref={attachBottomFade} style={[styles.portraitSlot, { height: band }]} pointerEvents="none">
+            <View ref={(node) => attachPortraitFade(node, sideMask)} style={[styles.portraitSlot, { height: band }]} pointerEvents="none">
               <Image
                 source={look.header}
-                style={StyleSheet.absoluteFill}
+                style={
+                  look.wide
+                    ? StyleSheet.absoluteFill
+                    : { position: "absolute", width: portraitW, height: portraitH, left: (screenW - portraitW) / 2, top: portraitTop }
+                }
                 contentFit="cover"
                 contentPosition={look.wide ? "center" : "top"}
               />
               {Platform.OS === "web" ? null : (
                 <LinearGradient
-                  colors={["rgba(201,228,253,0)", "#C9E4FD"]}
-                  locations={[0.35, 1]}
-                  style={[styles.fade, { height: Math.round(band * 0.22) }]}
+                  colors={["rgba(231,242,250,0)", look.wash.mid]}
+                  locations={[0.2, 1]}
+                  style={[styles.fade, { height: Math.round(band * 0.4) }]}
                 />
               )}
             </View>
@@ -469,14 +485,23 @@ function paintMask(node: unknown, image: string, composite?: { webkit: string; s
   el.style.setProperty("mask-size", "100% 100%");
 }
 
-function attachBottomFade(node: unknown) {
-  paintMask(node, "linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%)");
+function attachPortraitFade(node: unknown, sideMask: string) {
+  const vertical = "linear-gradient(to bottom, #000 0%, #000 74%, transparent 94%, transparent 100%)";
+  if (!sideMask) {
+    paintMask(node, vertical);
+    return;
+  }
+  paintMask(node, `${vertical}, ${sideMask}`, { webkit: "destination-in", standard: "intersect" });
 }
 
-function ChatBackground() {
+function ChatWash({ wash }: { wash: { top: string; mid: string; bottom: string } }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Image source={chatBackground} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="center" />
+      <LinearGradient
+        colors={[wash.top, wash.mid, wash.mid, wash.bottom]}
+        locations={[0, 0.24, 0.68, 1]}
+        style={StyleSheet.absoluteFill}
+      />
     </View>
   );
 }

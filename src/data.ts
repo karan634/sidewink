@@ -24,6 +24,7 @@ export type Look = {
   preview: number;
   header: number;
   wide?: boolean;
+  wash: { top: string; mid: string; bottom: string };
 };
 
 export type Companion = {
@@ -53,10 +54,10 @@ export const companions: Companion[] = [
     face: require("../assets/companions/mira-hero.jpg"),
     suggestions: ["Mira", "Mimi", "Mae"],
     looks: [
-      { id: "knit", outfit: "Grey knit", hair: "Soft curls", thumb: miraKnit, preview: miraKnit, header: miraKnit },
-      { id: "black", outfit: "Black top", hair: "Loose curls", thumb: miraBlack, preview: miraBlack, header: miraBlack },
-      { id: "cream", outfit: "Cream shirt", hair: "Soft curls", thumb: miraCream, preview: miraCream, header: miraCream },
-      { id: "navy", outfit: "Navy sweater", hair: "Soft curls", thumb: miraNavy, preview: miraNavy, header: miraNavy },
+      { id: "knit", outfit: "Grey knit", hair: "Soft curls", thumb: miraKnit, preview: miraKnit, header: miraKnit, wash: { top: "#8FA6B6", mid: "#E7F4FC", bottom: "#A9C8E8" } },
+      { id: "black", outfit: "Black top", hair: "Loose curls", thumb: miraBlack, preview: miraBlack, header: miraBlack, wash: { top: "#879EAE", mid: "#E5F2FC", bottom: "#A3C2E4" } },
+      { id: "cream", outfit: "Cream shirt", hair: "Soft curls", thumb: miraCream, preview: miraCream, header: miraCream, wash: { top: "#8A9FB0", mid: "#E8F4FC", bottom: "#A8C6E6" } },
+      { id: "navy", outfit: "Navy sweater", hair: "Soft curls", thumb: miraNavy, preview: miraNavy, header: miraNavy, wash: { top: "#849AAB", mid: "#E4F1FB", bottom: "#9EBFDF" } },
     ],
   },
   {
@@ -66,7 +67,18 @@ export const companions: Companion[] = [
     line: "Bright, direct, easy to sit with.",
     face: noor,
     suggestions: ["Noor", "Nori", "Noora"],
-    looks: [{ id: "cream", outfit: "Cream shirt", hair: "Defined curls", thumb: noor, preview: noorHeader, header: noorHeader, wide: true }],
+    looks: [
+      {
+        id: "cream",
+        outfit: "Cream shirt",
+        hair: "Defined curls",
+        thumb: noor,
+        preview: noorHeader,
+        header: noorHeader,
+        wide: true,
+        wash: { top: "#6E96C6", mid: "#E4F2FC", bottom: "#9EC4EE" },
+      },
+    ],
   },
   {
     id: "julian",
@@ -75,7 +87,17 @@ export const companions: Companion[] = [
     line: "Steady, warm, doesn't fill the silence.",
     face: julian,
     suggestions: ["Julian", "Jules", "Jude"],
-    looks: [{ id: "blue", outfit: "Blue shirt", hair: "Short curls", thumb: julian, preview: julian, header: julian }],
+    looks: [
+      {
+        id: "blue",
+        outfit: "Blue shirt",
+        hair: "Short curls",
+        thumb: julian,
+        preview: julian,
+        header: julian,
+        wash: { top: "#8FA3B6", mid: "#E7F2FA", bottom: "#B3CDE6" },
+      },
+    ],
   },
 ];
 
