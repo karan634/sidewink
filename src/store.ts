@@ -4,14 +4,20 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 import {
   companionById,
+  furthestStep,
+  openingLine,
   outfitOf,
+  spokenAddress,
   todayKey,
   uid,
   type DisplayMode,
   type Memory,
   type MemoryGroup,
+  type Personality,
   type Plan,
   type Provider,
+  type SetupStep,
+  type UserGender,
   type Vibe,
   type VoiceId,
 } from "./data";
@@ -31,13 +37,19 @@ export type ChatMessage = {
 type Data = {
   signedIn: boolean;
   onboarded: boolean;
+  setupStep: SetupStep;
   userName: string;
+  userAge: number | null;
+  userGender: UserGender | "";
   email: string;
   provider: Provider;
   companionId: string;
   companionName: string;
+  nameSet: boolean;
   outfitId: string;
   vibe: Vibe;
+  personality: Personality;
+  callName: string;
   interests: string[];
   memories: Memory[];
   messages: ChatMessage[];
@@ -56,6 +68,12 @@ type Data = {
 type Store = Data & {
   hydrated: boolean;
   signIn: (input: { userName?: string; email?: string; provider: Provider }) => void;
+  saveAbout: (input: { userName: string; age: number; gender: UserGender }) => void;
+  draftAbout: (input: { userName: string; age: number | null; gender: UserGender | "" }) => void;
+  saveNaming: (input: { companionName: string; callName: string }) => void;
+  setPersonality: (personality: Personality) => void;
+  setCallName: (name: string) => void;
+  markStep: (step: SetupStep) => void;
   signOut: () => void;
   setInterests: (labels: string[]) => void;
   chooseCompanion: (id: string) => void;
@@ -85,13 +103,19 @@ type Store = Data & {
 const initial: Data = {
   signedIn: false,
   onboarded: false,
+  setupStep: "about",
   userName: "",
+  userAge: null,
+  userGender: "",
   email: "",
   provider: "",
   companionId: "mira",
   companionName: "Mira",
+  nameSet: false,
   outfitId: "knit",
   vibe: "friendly",
+  personality: "warm",
+  callName: "",
   interests: [],
   memories: [],
   messages: [],
@@ -107,8 +131,14 @@ const initial: Data = {
   voiceId: "clear",
 };
 
-function opener(): ChatMessage {
-  return { id: uid(), from: "them", text: "How was your day?", createdAt: Date.now() };
+function opener(data: Data): ChatMessage {
+  const address = data.callName || data.userName;
+  return {
+    id: uid(),
+    from: "them",
+    text: openingLine(data.vibe, data.personality, address),
+    createdAt: Date.now(),
+  };
 }
 
 function rolled(data: Data): Data {
@@ -136,13 +166,55 @@ export const useApp = create<Store>()(
 
       signIn: ({ userName, email, provider }) => {
         const name = userName?.trim().slice(0, 24) ?? "";
+        const current = get();
+        const nextName = name || current.userName;
         set({
           signedIn: true,
           provider,
-          email: email?.trim() ?? "",
-          userName: name || get().userName,
+          email: email?.trim() || current.email,
+          userName: nextName,
+          callName: current.callName || firstName(nextName),
         });
       },
+
+      draftAbout: ({ userName, age, gender }) => {
+        set({
+          userName: userName.trim().slice(0, 24),
+          userAge: age,
+          userGender: gender,
+        });
+      },
+
+      saveAbout: ({ userName, age, gender }) => {
+        const name = userName.trim().slice(0, 24);
+        const current = get();
+        set({
+          signedIn: true,
+          provider: current.provider || "register",
+          userName: name,
+          userAge: age,
+          userGender: gender,
+          callName: current.callName || firstName(name),
+          setupStep: furthestStep(current.setupStep, "companion"),
+        });
+      },
+
+      saveNaming: ({ companionName, callName }) => {
+        const current = get();
+        const clean = companionName.trim().slice(0, 24) || companionById(current.companionId).name;
+        set({
+          companionName: clean,
+          nameSet: true,
+          callName: spokenAddress(callName) || firstName(current.userName),
+          setupStep: furthestStep(current.setupStep, "style"),
+        });
+      },
+
+      setPersonality: (personality) => set({ personality }),
+
+      setCallName: (name) => set({ callName: spokenAddress(name).slice(0, 24) }),
+
+      markStep: (step) => set({ setupStep: furthestStep(get().setupStep, step) }),
 
       signOut: () => set({ signedIn: false }),
 
@@ -159,10 +231,12 @@ export const useApp = create<Store>()(
 
       chooseCompanion: (id) => {
         const companion = companionById(id);
+        const current = get();
+        if (companion.id === current.companionId) return;
         set({
           companionId: companion.id,
-          companionName: companion.name,
-          outfitId: companion.outfits[0].id,
+          companionName: current.nameSet ? current.companionName : companion.name,
+          outfitId: companion.looks[0].id,
         });
       },
 
@@ -170,15 +244,24 @@ export const useApp = create<Store>()(
       setVibe: (vibe) => set({ vibe }),
 
       setCompanionName: (name) => {
+        const current = get();
         const clean = name.trim().slice(0, 24);
-        set({ companionName: clean || companionById(get().companionId).name });
+        const fallback = companionById(current.companionId).name;
+        set({
+          companionName: clean || fallback,
+          nameSet: current.nameSet || Boolean(clean && clean.toLowerCase() !== fallback.toLowerCase()),
+        });
       },
 
       setUserName: (name) => set({ userName: name.trim().slice(0, 24) }),
 
       finishOnboarding: () => {
-        const messages = get().messages.length ? get().messages : [opener()];
-        set({ onboarded: true, messages });
+        const current = get();
+        set({
+          onboarded: true,
+          setupStep: "done",
+          messages: current.messages.length ? current.messages : [opener(current)],
+        });
       },
 
       sendMessage: (text) => {
@@ -197,12 +280,7 @@ export const useApp = create<Store>()(
           set(current);
           return { ok: false };
         }
-        const heard =
-          current.vibe === "romantic"
-            ? "I heard you. I'm right here."
-            : current.vibe === "flirty"
-              ? "That voice. I'm keeping it."
-              : "I heard you. Say more if you want.";
+        const heard = voiceReply(current);
         const you: ChatMessage = {
           id: uid(),
           from: "you",
@@ -300,7 +378,7 @@ export const useApp = create<Store>()(
       setDisplay: (display) => set({ display }),
       setVoice: (id) => set({ voiceId: id }),
 
-      clearChat: () => set({ messages: [opener()] }),
+      clearChat: () => set({ messages: [opener(get())] }),
 
       clearMemories: () => set({ memories: [], interests: [] }),
 
@@ -323,13 +401,19 @@ export const useApp = create<Store>()(
       partialize: (state) => ({
         signedIn: state.signedIn,
         onboarded: state.onboarded,
+        setupStep: state.setupStep,
         userName: state.userName,
+        userAge: state.userAge,
+        userGender: state.userGender,
         email: state.email,
         provider: state.provider,
         companionId: state.companionId,
         companionName: state.companionName,
+        nameSet: state.nameSet,
         outfitId: state.outfitId,
         vibe: state.vibe,
+        personality: state.personality,
+        callName: state.callName,
         interests: state.interests,
         memories: state.memories,
         messages: state.messages,
@@ -355,6 +439,21 @@ if (useApp.persist.hasHydrated()) {
   useApp.setState({ hydrated: true });
 }
 
+function firstName(value: string) {
+  return value.trim().split(/\s+/)[0] ?? "";
+}
+
+function voiceReply(current: Data) {
+  const who = spokenAddress(current.callName || current.userName);
+  if (current.vibe === "romantic") return who ? `I heard you, ${who}. I'm right here.` : "I heard you. I'm right here.";
+  if (current.vibe === "flirty") {
+    return current.personality === "witty" ? "That voice. I'm keeping the good part." : "That voice. I'm keeping it.";
+  }
+  if (current.personality === "calm") return "I heard you. No need to rush the rest.";
+  if (current.personality === "outgoing") return "I heard you. Tell me the longer version.";
+  return "I heard you. Say more if you want.";
+}
+
 function voiceBars(seed: number) {
   let n = Math.abs(seed) % 2147483646 || 1;
   return Array.from({ length: 32 }, () => {
@@ -377,8 +476,9 @@ function respond(current: Data, text: string, countMessage: boolean) {
   const capped = !current.plus && current.messagesToday >= limits.freeMessages;
   const result = craftReply(text, {
     name: current.companionName,
-    userName: current.userName,
+    userName: current.callName || current.userName,
     vibe: current.vibe,
+    personality: current.personality,
     memories: current.memories,
     interests: current.interests,
     capped,

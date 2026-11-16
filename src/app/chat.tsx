@@ -16,15 +16,16 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Field, Screen } from "../components/ui";
-import { outfitOf } from "../data";
+import { lookOf, outfitOf } from "../data";
 import { useApp } from "../store";
 import { colors, font, limits } from "../theme";
 
 const chatBackground = require("../../assets/chat-background.png");
-const chatHeader = require("../../assets/chat-header.png");
 
 export default function Chat() {
   const companionName = useApp((state) => state.companionName);
+  const companionId = useApp((state) => state.companionId);
+  const outfitId = useApp((state) => state.outfitId);
   const messages = useApp((state) => state.messages);
   const display = useApp((state) => state.display);
   const plus = useApp((state) => state.plus);
@@ -46,7 +47,8 @@ export default function Chat() {
   const screenH = framed ? Math.min(height - 36, 844) : height;
   const screenW = framed ? 390 : width;
   const full = display === "full";
-  const band = full ? Math.round(screenW * (809 / 1942)) : 78;
+  const look = lookOf(companionId, outfitId);
+  const band = full ? (look.wide ? Math.round(screenW * (809 / 1942)) : Math.round(screenH * 0.2)) : 78;
   const capped = !plus && messagesToday >= limits.freeMessages;
   const canSend = text.trim().length > 0;
 
@@ -126,7 +128,12 @@ export default function Chat() {
         <View style={[styles.banner, { height: band, paddingTop: insets.top + 12 }]}>
           {full ? (
             <View ref={attachBottomFade} style={[styles.portraitSlot, { height: band }]} pointerEvents="none">
-              <Image source={chatHeader} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="center" />
+              <Image
+                source={look.header}
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+                contentPosition={look.wide ? "center" : "top"}
+              />
               {Platform.OS === "web" ? null : (
                 <LinearGradient
                   colors={["rgba(201,228,253,0)", "#C9E4FD"]}

@@ -4,13 +4,12 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button, Field, Screen, TextLink } from "../components/ui";
-import { Provider } from "../data";
+import { Provider, setupHref } from "../data";
 import { useApp } from "../store";
 import { colors, font } from "../theme";
 
 export default function SignIn() {
   const signIn = useApp((state) => state.signIn);
-  const onboarded = useApp((state) => state.onboarded);
   const [emailOpen, setEmailOpen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -18,11 +17,8 @@ export default function SignIn() {
 
   function enter(input: { userName?: string; email?: string; provider: Provider }) {
     signIn(input);
-    if (onboarded || useApp.getState().onboarded) {
-      router.replace("/chat");
-      return;
-    }
-    router.push("/interests");
+    const next = useApp.getState();
+    router.replace(next.onboarded ? "/chat" : setupHref(next.setupStep));
   }
 
   function submitEmail() {

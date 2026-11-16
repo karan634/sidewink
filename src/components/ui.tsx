@@ -99,13 +99,13 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
   );
 }
 
-export function BackButton({ light }: { light?: boolean }) {
+export function BackButton({ light, onPress }: { light?: boolean; onPress?: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Back"
       hitSlop={12}
-      onPress={() => router.back()}
+      onPress={onPress ?? (() => router.back())}
       style={styles.back}
     >
       <Ionicons name="chevron-back" size={24} color={light ? colors.white : colors.navy} />

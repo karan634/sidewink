@@ -15,6 +15,7 @@ import { Platform, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { setupHref } from "../data";
 import { colors } from "../theme";
 import { useApp } from "../store";
 
@@ -33,7 +34,7 @@ const APP = new Set([
   "privacy",
 ]);
 
-const ONBOARD = new Set(["interests", "companion", "outfit", "vibe"]);
+const ONBOARD = new Set(["interests", "companion", "outfit", "name", "vibe"]);
 
 export default function RootLayout() {
   const [ready] = useFonts({
@@ -47,6 +48,7 @@ export default function RootLayout() {
   const hydrated = useApp((state) => state.hydrated);
   const signedIn = useApp((state) => state.signedIn);
   const onboarded = useApp((state) => state.onboarded);
+  const setupStep = useApp((state) => state.setupStep);
   const ensureDay = useApp((state) => state.ensureDay);
   const segments = useSegments();
   const params = useGlobalSearchParams<{ edit?: string }>();
@@ -67,18 +69,18 @@ export default function RootLayout() {
     const top = segments[0] ?? "";
     if (!top || top === "index") return;
     const editing = params.edit === "1";
-    if (!signedIn && top !== "welcome" && top !== "sign-in") {
+    if (!signedIn && top !== "welcome" && top !== "sign-in" && top !== "register") {
       router.replace("/welcome");
       return;
     }
-    if (signedIn && !onboarded && APP.has(top)) {
-      router.replace("/interests");
+    if (signedIn && !onboarded && (APP.has(top) || top === "welcome" || top === "sign-in")) {
+      router.replace(setupHref(setupStep));
       return;
     }
-    if (signedIn && onboarded && (top === "welcome" || top === "sign-in" || (ONBOARD.has(top) && !editing))) {
+    if (signedIn && onboarded && (top === "welcome" || top === "sign-in" || top === "register" || (ONBOARD.has(top) && !editing))) {
       router.replace("/chat");
     }
-  }, [hydrated, ready, signedIn, onboarded, segments, params.edit]);
+  }, [hydrated, ready, signedIn, onboarded, setupStep, segments, params.edit]);
 
   if (!ready) {
     return (

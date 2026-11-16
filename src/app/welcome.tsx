@@ -1,40 +1,40 @@
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
-import { Screen, Button } from "../components/ui";
-import { companions } from "../data";
+import { Button, Screen, TextLink } from "../components/ui";
 import { colors, font } from "../theme";
+
+const background = require("../../assets/chat-background.png");
+const portrait = require("../../assets/chat-header.png");
 
 export default function Welcome() {
   return (
     <Screen
       wash={false}
-      status="light"
-      background="#142033"
+      background="#C8E4FD"
       bleed={
-        <View style={StyleSheet.absoluteFill}>
-          <Image source={companions[0].hero} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" />
-          <LinearGradient
-            colors={["rgba(20,32,51,0)", "rgba(20,32,51,0.02)", "rgba(16,24,40,0.62)"]}
-            locations={[0, 0.52, 1]}
-            style={StyleSheet.absoluteFill}
-          />
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Image source={background} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image source={portrait} style={styles.portrait} contentFit="cover" contentPosition="center" />
         </View>
       }
-      footer={<Button tone="light" label="Sign in" onPress={() => router.push("/sign-in")} />}
+      footer={
+        <>
+          <Button label="Get started" onPress={() => router.push("/register")} />
+          <TextLink label="Sign in" onPress={() => router.push("/sign-in")} />
+        </>
+      }
     >
       <View style={styles.copy}>
         <Text style={styles.brand}>Sidewink</Text>
-        <Text style={styles.title}>Meet your companion.</Text>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  copy: { flex: 1, justifyContent: "flex-end", paddingHorizontal: 24, paddingBottom: 18 },
-  brand: { fontFamily: font.sansSemi, fontSize: 20, color: colors.white, marginBottom: 6, letterSpacing: -0.3 },
-  title: { fontFamily: font.serif, fontSize: 40, lineHeight: 44, color: colors.white, maxWidth: 280 },
+  portrait: { position: "absolute", top: 0, left: 0, right: 0, height: "68%" },
+  copy: { flex: 1, justifyContent: "flex-end", paddingHorizontal: 28, paddingBottom: 8 },
+  brand: { fontFamily: font.sansSemi, fontSize: 40, color: colors.navy, letterSpacing: -0.8 },
 });

@@ -1,4 +1,4 @@
-import { MemoryGroup, Vibe } from "./data";
+import { MemoryGroup, Personality, Vibe } from "./data";
 
 const CRISIS =
   /\b(suicid|kill myself|want to die|end my life|self[-\s]?harm|hurt myself|don't want to (live|be here)|do not want to (live|be here))\b/i;
@@ -21,6 +21,7 @@ type Context = {
   name: string;
   userName: string;
   vibe: Vibe;
+  personality?: Personality;
   memories: Memory[];
   interests: string[];
   capped: boolean;
@@ -144,8 +145,10 @@ export function craftReply(input: string, ctx: Context): Reply {
   ].filter(Boolean);
 
   const pool = ctx.vibe === "flirty" ? flirty : ctx.vibe === "romantic" ? romantic : friendly;
+  const tint = personalityLine(ctx.personality, ctx.vibe);
+  const lines = tint ? [tint, ...pool] : pool;
   return {
-    text: pool[ctx.turn % pool.length] ?? "I'm here.",
+    text: lines[ctx.turn % lines.length] ?? "I'm here.",
     wantImage,
     rename: cleanName(rename?.[1]),
   };
@@ -154,6 +157,19 @@ export function craftReply(input: string, ctx: Context): Reply {
 export function callOpener(name: string, memory?: string) {
   if (memory) return `Hey. It's ${name}. I still have this: ${memory}.`;
   return `Hey. It's ${name}. We can keep this one small.`;
+}
+
+function personalityLine(personality: Personality | undefined, vibe: Vibe) {
+  if (!personality) return "";
+  const lines: Record<Personality, string> = {
+    warm: vibe === "romantic" ? "I'm glad you said it. I feel closer when you do." : "I'm glad you said it out loud.",
+    outgoing: "Keep going. I can take the long version.",
+    playful: vibe === "flirty" ? "That's a good detail. Don't sand the charm off it." : "That's a good detail. Don't sand it down.",
+    calm: "No rush. I'm still here.",
+    witty: vibe === "flirty" ? "Noted, and yes, I caught the wink." : "Noted, and yes, I caught the subtext.",
+    thoughtful: "What part of that do you want to stay with?",
+  };
+  return lines[personality];
 }
 
 function cleanName(value?: string) {

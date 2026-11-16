@@ -1,21 +1,27 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Button, Screen } from "../components/ui";
-import { vibes } from "../data";
+import { BackButton, Button, Screen } from "../components/ui";
+import { personalities, sampleLine, tones, type Personality, type Vibe } from "../data";
 import { useApp } from "../store";
 import { colors, font } from "../theme";
 
-export default function Vibe() {
+export default function VibeScreen() {
   const params = useLocalSearchParams<{ edit?: string }>();
+  const editing = params.edit === "1";
   const vibe = useApp((state) => state.vibe);
+  const personality = useApp((state) => state.personality);
   const companionName = useApp((state) => state.companionName);
+  const callName = useApp((state) => state.callName);
+  const userName = useApp((state) => state.userName);
   const setVibe = useApp((state) => state.setVibe);
+  const setPersonality = useApp((state) => state.setPersonality);
   const finishOnboarding = useApp((state) => state.finishOnboarding);
-  const selected = vibes.find((item) => item.id === vibe) ?? vibes[0];
+  const address = callName || userName.trim().split(/\s+/)[0] || "";
+  const sample = sampleLine(vibe, personality, address);
 
   function done() {
-    if (params.edit === "1") {
+    if (editing) {
       router.back();
       return;
     }
@@ -24,47 +30,66 @@ export default function Vibe() {
   }
 
   return (
-    <Screen footer={<Button label={params.edit === "1" ? "Save" : "Continue"} onPress={done} />}>
+    <Screen
+      footer={
+        <>
+          <View style={styles.example}>
+            <Text style={styles.kicker}>Sample reply</Text>
+            <Text style={styles.quote}>{sample}</Text>
+          </View>
+          <Button label={editing ? "Save" : "Start chatting"} onPress={done} />
+        </>
+      }
+    >
       <ScrollView contentContainerStyle={styles.page}>
-        <Text style={styles.title}>Pick a vibe</Text>
-        <Text style={styles.sub}>Set the tone for your chats with {companionName}.</Text>
-        <View style={styles.list}>
-          {vibes.map((item) => {
-            const on = item.id === vibe;
-            return (
-              <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setVibe(item.id)} style={styles.card}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>{item.label}</Text>
-                  <Text style={styles.cardBody}>{item.blurb}</Text>
-                </View>
-                <View style={[styles.radio, on && styles.radioOn]}>{on ? <View style={styles.dot} /> : null}</View>
-              </Pressable>
-            );
-          })}
-        </View>
-        <View style={styles.example}>
-          <Text style={styles.kicker}>Example reply</Text>
-          <Text style={styles.quote}>“{selected.example}”</Text>
-        </View>
-        <Text style={styles.note}>Friendly is the one you start with. Flirty and romantic stay affectionate, never explicit.</Text>
+        <BackButton onPress={() => (editing ? router.back() : router.replace("/name"))} />
+        <Text style={styles.title}>How should they talk to you?</Text>
+        <Text style={styles.sub}>One tone and one personality for {companionName}.</Text>
+        <Text style={styles.label}>Relationship tone</Text>
+        {tones.map((item) => (
+          <Option key={item.id} label={item.label} detail={item.blurb} selected={vibe === item.id} onPress={() => setVibe(item.id as Vibe)} />
+        ))}
+        <Text style={styles.label}>Personality</Text>
+        {personalities.map((item) => (
+          <Option
+            key={item.id}
+            label={item.label}
+            detail={item.blurb}
+            selected={personality === item.id}
+            onPress={() => setPersonality(item.id as Personality)}
+          />
+        ))}
       </ScrollView>
     </Screen>
   );
 }
 
+function Option({ label, detail, selected, onPress }: { label: string; detail: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={styles.card}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.cardTitle}>{label}</Text>
+        <Text style={styles.cardBody}>{detail}</Text>
+      </View>
+      <View style={[styles.radio, selected && styles.radioOn]}>{selected ? <View style={styles.dot} /> : null}</View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: 22, paddingTop: 28, paddingBottom: 16 },
-  title: { fontFamily: font.serif, fontSize: 34, lineHeight: 38, color: colors.navy },
-  sub: { fontFamily: font.sans, fontSize: 15, lineHeight: 22, color: colors.muted, marginTop: 8, marginBottom: 18 },
-  list: { gap: 10 },
+  page: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 20 },
+  title: { fontFamily: font.serif, fontSize: 32, lineHeight: 36, color: colors.navy, marginTop: 4 },
+  sub: { fontFamily: font.sans, fontSize: 15, lineHeight: 21, color: colors.muted, marginTop: 8 },
+  label: { fontFamily: font.sansSemi, fontSize: 13, color: colors.navy, marginTop: 18, marginBottom: 8 },
   card: {
     backgroundColor: colors.white,
-    borderRadius: 20,
+    borderRadius: 18,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 12,
     flexDirection: "row",
     gap: 12,
     alignItems: "center",
+    marginBottom: 8,
   },
   cardTitle: { fontFamily: font.sansSemi, fontSize: 16, color: colors.navy },
   cardBody: { fontFamily: font.sans, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2 },
@@ -79,8 +104,7 @@ const styles = StyleSheet.create({
   },
   radioOn: { borderColor: colors.navy },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.navy },
-  example: { marginTop: 16, backgroundColor: colors.example, borderRadius: 18, padding: 16 },
+  example: { marginTop: 8, backgroundColor: colors.white, borderRadius: 18, padding: 16 },
   kicker: { fontFamily: font.sansSemi, fontSize: 12, color: colors.muted, marginBottom: 6 },
   quote: { fontFamily: font.serif, fontSize: 18, lineHeight: 24, color: colors.navy },
-  note: { marginTop: 12, fontFamily: font.sans, fontSize: 12, lineHeight: 17, color: colors.faint },
 });

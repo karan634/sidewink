@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { BackButton, Field, Screen } from "../components/ui";
-import { outfitOf } from "../data";
+import { lookOf, personalities, tones } from "../data";
 import { useApp } from "../store";
 import { colors, font } from "../theme";
 
@@ -14,15 +14,24 @@ export default function Profile() {
   const name = useApp((state) => state.companionName);
   const companionId = useApp((state) => state.companionId);
   const outfitId = useApp((state) => state.outfitId);
+  const vibe = useApp((state) => state.vibe);
+  const personality = useApp((state) => state.personality);
+  const callName = useApp((state) => state.callName);
+  const userName = useApp((state) => state.userName);
   const setCompanionName = useApp((state) => state.setCompanionName);
-  const portrait = outfitOf(companionId, outfitId).image;
+  const setCallName = useApp((state) => state.setCallName);
+  const look = lookOf(companionId, outfitId);
+  const tone = tones.find((item) => item.id === vibe)?.label ?? "Friendly";
+  const character = personalities.find((item) => item.id === personality)?.label ?? "Warm & expressive";
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(name);
+  const [editingCall, setEditingCall] = useState(false);
+  const [callDraft, setCallDraft] = useState(callName || userName);
 
   return (
     <Screen wash={false} background={colors.bg}>
       <View style={styles.hero}>
-        <Image source={portrait} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" />
+        <Image source={look.preview} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={look.wide ? "center" : "top"} />
         <LinearGradient colors={["rgba(12,18,32,0.15)", "rgba(12,18,32,0.05)", "rgba(12,18,32,0.78)"]} style={StyleSheet.absoluteFill} />
         <View style={styles.heroTop}>
           <BackButton light />
@@ -61,8 +70,30 @@ export default function Profile() {
       </View>
       <View style={styles.sheet}>
         <Row icon="mic-outline" title="Voice" detail={`Choose ${name}'s voice`} onPress={() => router.push("/voice")} />
-        <Row icon="chatbubble-ellipses-outline" title="Conversation style" detail={`Set how ${name} chats with you`} onPress={() => router.push("/vibe?edit=1")} />
-        <Row icon="shirt-outline" title="Appearance" detail="Outfit, look, and visual style" onPress={() => router.push("/outfit?edit=1")} />
+        <Row icon="chatbubble-ellipses-outline" title="Tone and personality" detail={`${tone} · ${character}`} onPress={() => router.push("/vibe?edit=1")} />
+        <Row icon="shirt-outline" title="Look" detail={`${look.outfit} · ${look.hair}`} onPress={() => router.push("/outfit?edit=1")} />
+        {editingCall ? (
+          <Field
+            value={callDraft}
+            onChangeText={setCallDraft}
+            autoFocus
+            placeholder="What they call you"
+            onSubmitEditing={() => {
+              setCallName(callDraft);
+              setEditingCall(false);
+            }}
+          />
+        ) : (
+          <Row
+            icon="heart-outline"
+            title="What they call you"
+            detail={callName || userName || "Your name"}
+            onPress={() => {
+              setCallDraft(callName || userName);
+              setEditingCall(true);
+            }}
+          />
+        )}
         <Row icon="book-outline" title="Shared memories" detail="What they keep, and what you can edit" onPress={() => router.push("/memories")} />
       </View>
     </Screen>
