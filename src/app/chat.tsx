@@ -45,8 +45,9 @@ export default function Chat() {
   const screenW = framed ? 390 : width;
   const hero = companionById(companionId).hero;
   const full = display === "full";
-  const band = full ? Math.max(150, Math.round(screenH * 0.2)) : 78;
-  const portraitW = Math.round(Math.min(screenW * 0.62, band * 1.05));
+  const band = full ? Math.round(screenH * 0.2) : 78;
+  const sharpW = Math.round(Math.min(screenW * 0.72, band * 1.15));
+  const sharpLeft = Math.max(0, Math.round(screenW * 0.58 - sharpW / 2));
   const capped = !plus && messagesToday >= limits.freeMessages;
   const canSend = text.trim().length > 0;
 
@@ -54,6 +55,16 @@ export default function Chat() {
     const timer = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 40);
     return () => clearTimeout(timer);
   }, [messages.length]);
+
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    if (document.getElementById("sidewink-scroll-style")) return;
+    const style = document.createElement("style");
+    style.id = "sidewink-scroll-style";
+    style.textContent =
+      "#sidewink-thread,#sidewink-thread *{scrollbar-width:none;-ms-overflow-style:none}#sidewink-thread::-webkit-scrollbar,#sidewink-thread *::-webkit-scrollbar{display:none;width:0;height:0}";
+    document.head.appendChild(style);
+  }, []);
 
   useEffect(() => {
     if (!recording) return;
@@ -115,15 +126,22 @@ export default function Chat() {
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[styles.banner, { height: band, paddingTop: insets.top + 12 }]}>
           {full ? (
-            <View style={[styles.portraitSlot, { height: band }]} pointerEvents="none">
-              <View ref={attachPortraitMask} style={[styles.portraitFrame, { width: portraitW, height: band }]}>
+            <View ref={attachBottomFade} style={[styles.portraitSlot, { height: band }]} pointerEvents="none">
+              <Image
+                source={hero}
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+                contentPosition={{ left: "18%", top: "0%" }}
+                blurRadius={30}
+              />
+              <View ref={attachSideFade} style={[styles.sharp, { width: sharpW, height: band, left: sharpLeft }]}>
                 <Image source={hero} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" />
               </View>
               {Platform.OS === "web" ? null : (
                 <LinearGradient
-                  colors={["rgba(197,223,246,0)", colors.hourSky]}
-                  locations={[0.15, 1]}
-                  style={[styles.fade, { height: Math.round(band * 0.46) }]}
+                  colors={["rgba(183,214,243,0)", colors.hourSky]}
+                  locations={[0.2, 1]}
+                  style={[styles.fade, { height: Math.round(band * 0.4) }]}
                 />
               )}
             </View>
@@ -148,9 +166,11 @@ export default function Chat() {
 
         <ScrollView
           ref={scroll}
-          style={styles.fill}
+          nativeID="sidewink-thread"
+          style={styles.thread}
           contentContainerStyle={styles.messages}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
           {messages.map((message) => {
             const mine = message.from === "you";
@@ -259,11 +279,23 @@ export default function Chat() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  banner: { paddingHorizontal: 16 },
-  portraitSlot: { position: "absolute", top: 0, left: 0, right: 0, alignItems: "center" },
-  portraitFrame: { overflow: "hidden" },
+  thread: {
+    flex: 1,
+    backgroundColor: "transparent",
+    ...(Platform.OS === "web" ? ({ scrollbarWidth: "none" } as object) : null),
+  },
+  banner: { overflow: "hidden" },
+  portraitSlot: { position: "absolute", top: 0, left: 0, right: 0, overflow: "hidden" },
+  sharp: { position: "absolute", top: 0, overflow: "hidden" },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0 },
-  toolbar: { zIndex: 2, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  toolbar: {
+    zIndex: 2,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 16,
+  },
   namePill: {
     flexDirection: "row",
     alignItems: "center",
@@ -289,7 +321,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  messages: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 14, gap: 12 },
+  messages: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 12 },
   bubbleWrap: { alignSelf: "flex-start", maxWidth: "78%" },
   bubbleWrapMine: { alignSelf: "flex-end" },
   cardWrap: { maxWidth: "76%" },
@@ -424,21 +456,29 @@ const styles = StyleSheet.create({
   wave: { flex: 1, flexDirection: "row", alignItems: "center", gap: 2, height: 28, overflow: "hidden" },
 });
 
-function attachPortraitMask(node: unknown) {
+function paintMask(node: unknown, image: string, composite?: { webkit: string; standard: string }) {
   if (Platform.OS !== "web" || !node || typeof node !== "object") return;
   const host = node as HTMLElement & { getNativeScrollRef?: () => HTMLElement };
   const el = host.style ? host : host.getNativeScrollRef?.();
   if (!el?.style) return;
-  const vertical = "linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%)";
-  const horizontal = "linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%)";
-  el.style.setProperty("-webkit-mask-image", `${vertical}, ${horizontal}`);
-  el.style.setProperty("mask-image", `${vertical}, ${horizontal}`);
-  el.style.setProperty("-webkit-mask-composite", "destination-in");
-  el.style.setProperty("mask-composite", "intersect");
+  el.style.setProperty("-webkit-mask-image", image);
+  el.style.setProperty("mask-image", image);
+  if (composite) {
+    el.style.setProperty("-webkit-mask-composite", composite.webkit);
+    el.style.setProperty("mask-composite", composite.standard);
+  }
   el.style.setProperty("-webkit-mask-repeat", "no-repeat");
   el.style.setProperty("mask-repeat", "no-repeat");
   el.style.setProperty("-webkit-mask-size", "100% 100%");
   el.style.setProperty("mask-size", "100% 100%");
+}
+
+function attachBottomFade(node: unknown) {
+  paintMask(node, "linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%)");
+}
+
+function attachSideFade(node: unknown) {
+  paintMask(node, "linear-gradient(to right, transparent 0%, #000 42%, #000 88%, transparent 100%)");
 }
 
 function BlueHour() {
