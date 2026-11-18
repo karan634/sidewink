@@ -44,6 +44,14 @@ const miraNavy = require("../assets/companions/mira-navy.webp");
 const noor = require("../assets/companions/noor.webp");
 const noorHeader = require("../assets/chat-header.webp");
 const julian = require("../assets/companions/julian.webp");
+const leilaLinen = require("../assets/companions/leila-linen.webp");
+const leilaKnit = require("../assets/companions/leila-knit.webp");
+const hanaBlack = require("../assets/companions/hana-turtleneck.webp");
+const hanaIvory = require("../assets/companions/hana-ivory.webp");
+const adrianCharcoal = require("../assets/companions/adrian-charcoal.webp");
+const adrianNavy = require("../assets/companions/adrian-navy.webp");
+const mateoOxford = require("../assets/companions/mateo-oxford.webp");
+const mateoSage = require("../assets/companions/mateo-sage.webp");
 
 export const companions: Companion[] = [
   {
@@ -97,6 +105,54 @@ export const companions: Companion[] = [
         header: julian,
         wash: { top: "#8FA3B6", mid: "#E7F2FA", bottom: "#B3CDE6" },
       },
+    ],
+  },
+  {
+    id: "leila",
+    name: "Leila",
+    gender: "female",
+    line: "Warm, unhurried, easy to tell the truth to.",
+    face: leilaLinen,
+    suggestions: ["Leila", "Lei", "Lila"],
+    looks: [
+      { id: "linen", outfit: "Olive linen", hair: "Dark waves", thumb: leilaLinen, preview: leilaLinen, header: leilaLinen, wash: { top: "#8EA4B4", mid: "#E6F3FB", bottom: "#A7C6E4" } },
+      { id: "knit", outfit: "Cream knit", hair: "Dark waves", thumb: leilaKnit, preview: leilaKnit, header: leilaKnit, wash: { top: "#8A9FB0", mid: "#E8F4FC", bottom: "#A8C6E6" } },
+    ],
+  },
+  {
+    id: "hana",
+    name: "Hana",
+    gender: "female",
+    line: "Quiet company. She listens before she answers.",
+    face: hanaBlack,
+    suggestions: ["Hana", "Han", "Hani"],
+    looks: [
+      { id: "turtleneck", outfit: "Black turtleneck", hair: "Sleek bob", thumb: hanaBlack, preview: hanaBlack, header: hanaBlack, wash: { top: "#849AAB", mid: "#E4F1FB", bottom: "#9EBFDF" } },
+      { id: "ivory", outfit: "Ivory blouse", hair: "Sleek bob", thumb: hanaIvory, preview: hanaIvory, header: hanaIvory, wash: { top: "#8FA6B6", mid: "#E7F4FC", bottom: "#A9C8E8" } },
+    ],
+  },
+  {
+    id: "adrian",
+    name: "Adrian",
+    gender: "male",
+    line: "Even-tempered, and glad you showed up.",
+    face: adrianCharcoal,
+    suggestions: ["Adrian", "Ade", "Ari"],
+    looks: [
+      { id: "charcoal", outfit: "Charcoal sweater", hair: "Short sandy", thumb: adrianCharcoal, preview: adrianCharcoal, header: adrianCharcoal, wash: { top: "#879EAE", mid: "#E5F2FC", bottom: "#A3C2E4" } },
+      { id: "navy", outfit: "Navy overshirt", hair: "Short sandy", thumb: adrianNavy, preview: adrianNavy, header: adrianNavy, wash: { top: "#849AAB", mid: "#E4F1FB", bottom: "#9EBFDF" } },
+    ],
+  },
+  {
+    id: "mateo",
+    name: "Mateo",
+    gender: "male",
+    line: "Light on his feet, serious when it matters.",
+    face: mateoOxford,
+    suggestions: ["Mateo", "Teo", "Matt"],
+    looks: [
+      { id: "oxford", outfit: "White shirt", hair: "Short black", thumb: mateoOxford, preview: mateoOxford, header: mateoOxford, wash: { top: "#8FA3B6", mid: "#E7F2FA", bottom: "#B3CDE6" } },
+      { id: "sage", outfit: "Sage knit", hair: "Short black", thumb: mateoSage, preview: mateoSage, header: mateoSage, wash: { top: "#8EA4B4", mid: "#E6F3FB", bottom: "#A7C6E4" } },
     ],
   },
 ];
