@@ -23,7 +23,7 @@ export default function Welcome() {
           />
         </View>
       }
-      footer={<Button tone="light" label="Sign in" onPress={() => router.push("/sign-in")} />}
+      footer={<Button tone="light" label="Get started" onPress={() => router.push("/sign-in")} />}
     >
       <View style={styles.copy}>
         <Image
