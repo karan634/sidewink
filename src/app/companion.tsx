@@ -45,32 +45,34 @@ export default function Companion() {
   }
 
   return (
-    <Screen footer={<Button label={editing ? "Save" : "Continue"} onPress={next} />}>
+    <Screen>
       <View style={styles.page}>
-        <BackButton onPress={() => (editing ? router.back() : router.replace("/register"))} />
-        <Text style={styles.title}>Choose your companion</Text>
-        <View style={styles.tabs}>
-          {(["female", "male"] as CompanionGender[]).map((gender) => {
-            const on = tab === gender;
-            return (
-              <Pressable
-                key={gender}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                onPress={() => selectTab(gender)}
-                style={[styles.tab, on && styles.tabOn]}
-              >
-                <Text style={[styles.tabText, on && styles.tabTextOn]}>{gender === "female" ? "Female" : "Male"}</Text>
-              </Pressable>
-            );
-          })}
+        <View>
+          <BackButton onPress={() => (editing ? router.back() : router.replace("/register"))} />
+          <Text style={styles.title}>Choose your companion</Text>
+          <View style={styles.tabs}>
+            {(["female", "male"] as CompanionGender[]).map((gender) => {
+              const on = tab === gender;
+              return (
+                <Pressable
+                  key={gender}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => selectTab(gender)}
+                  style={[styles.tab, on && styles.tabOn]}
+                >
+                  <Text style={[styles.tabText, on && styles.tabTextOn]}>{gender === "female" ? "Female" : "Male"}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={styles.intro}>
+            A little company. A deeper connection.{"\n"}
+            Choose someone you feel comfortable being yourself with.
+          </Text>
         </View>
-        <Text style={styles.intro}>
-          A little company. A deeper connection.{"\n"}
-          Choose someone you feel comfortable being yourself with.
-        </Text>
         <View style={styles.card}>
-          <Image source={shown.face} style={styles.photo} contentFit="cover" contentPosition="top" />
+          <Image source={shown.face} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" />
           <LinearGradient colors={["transparent", "rgba(12,18,32,0.78)"]} style={styles.fade} />
           <View style={styles.caption}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.faces}>
@@ -93,16 +95,19 @@ export default function Companion() {
             <Text style={styles.line}>{shown.line}</Text>
           </View>
         </View>
+        <View style={styles.footer}>
+          <Button label={editing ? "Save" : "Continue"} onPress={next} />
+        </View>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, paddingHorizontal: 22, paddingTop: 8 },
+  page: { flex: 1, minHeight: 0, paddingHorizontal: 22, paddingTop: 8 },
   title: { fontFamily: font.serif, fontSize: 32, lineHeight: 36, color: colors.navy, marginTop: 4 },
   tabs: { flexDirection: "row", gap: 10, marginTop: 16 },
-  intro: { fontFamily: font.sans, fontSize: 12.5, lineHeight: 18, color: colors.navy, marginTop: 14, marginBottom: 14 },
+  intro: { fontFamily: font.sans, fontSize: 12.5, lineHeight: 18, color: colors.navy, marginTop: 14 },
   tab: {
     flex: 1,
     height: 40,
@@ -114,8 +119,15 @@ const styles = StyleSheet.create({
   tabOn: { backgroundColor: colors.navy },
   tabText: { fontFamily: font.sansSemi, fontSize: 15, color: colors.navy },
   tabTextOn: { color: colors.white },
-  card: { flex: 1, borderRadius: 28, overflow: "hidden", backgroundColor: colors.navy },
-  photo: { width: "100%", height: "100%" },
+  card: {
+    flex: 1,
+    minHeight: 0,
+    marginTop: 16,
+    marginBottom: 8,
+    borderRadius: 28,
+    overflow: "hidden",
+    backgroundColor: colors.navy,
+  },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 220 },
   caption: { position: "absolute", left: 16, right: 16, bottom: 16 },
   name: { fontFamily: font.serif, fontSize: 32, color: colors.white, marginTop: 12 },
@@ -124,4 +136,5 @@ const styles = StyleSheet.create({
   face: { width: 64, height: 64, borderRadius: 32, overflow: "hidden", borderWidth: 2, borderColor: "rgba(255,255,255,0.8)" },
   faceOn: { borderColor: colors.navy },
   faceImage: { width: "100%", height: "100%" },
+  footer: { paddingTop: 8, paddingBottom: 8 },
 });
