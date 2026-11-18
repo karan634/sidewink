@@ -65,6 +65,10 @@ export default function Companion() {
             );
           })}
         </View>
+        <Text style={styles.intro}>
+          A little company. A deeper connection.{"\n"}
+          Choose someone you feel comfortable being yourself with.
+        </Text>
         <View style={styles.card}>
           <Image source={shown.face} style={styles.photo} contentFit="cover" contentPosition="top" />
           <LinearGradient colors={["transparent", "rgba(12,18,32,0.78)"]} style={styles.fade} />
@@ -97,7 +101,8 @@ export default function Companion() {
 const styles = StyleSheet.create({
   page: { flex: 1, paddingHorizontal: 22, paddingTop: 8 },
   title: { fontFamily: font.serif, fontSize: 32, lineHeight: 36, color: colors.navy, marginTop: 4 },
-  tabs: { flexDirection: "row", gap: 8, marginTop: 14, marginBottom: 14 },
+  tabs: { flexDirection: "row", gap: 10, marginTop: 16 },
+  intro: { fontFamily: font.sans, fontSize: 12.5, lineHeight: 18, color: colors.navy, marginTop: 14, marginBottom: 14 },
   tab: {
     flex: 1,
     height: 40,
