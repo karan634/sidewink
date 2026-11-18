@@ -38,20 +38,28 @@ export type Companion = {
 };
 
 const miraKnit = require("../assets/companions/mira-smile.webp");
-const miraBlack = require("../assets/companions/mira-black.webp");
-const miraCream = require("../assets/companions/mira-cream.webp");
-const miraNavy = require("../assets/companions/mira-navy.webp");
+const miraBun = require("../assets/companions/mira-bun.webp");
+const miraBeret = require("../assets/companions/mira-beret.webp");
+const miraGlasses = require("../assets/companions/mira-glasses.webp");
 const noor = require("../assets/companions/noor.webp");
 const noorHeader = require("../assets/chat-header.webp");
+const noorPuff = require("../assets/companions/noor-puff.webp");
+const noorGlasses = require("../assets/companions/noor-glasses.webp");
 const julian = require("../assets/companions/julian.webp");
+const julianBun = require("../assets/companions/julian-bun.webp");
+const julianCap = require("../assets/companions/julian-cap.webp");
 const leilaLinen = require("../assets/companions/leila-linen.webp");
-const leilaKnit = require("../assets/companions/leila-knit.webp");
+const leilaBun = require("../assets/companions/leila-bun.webp");
+const leilaGlasses = require("../assets/companions/leila-glasses.webp");
 const hanaBlack = require("../assets/companions/hana-turtleneck.webp");
-const hanaIvory = require("../assets/companions/hana-ivory.webp");
+const hanaLong = require("../assets/companions/hana-long.webp");
+const hanaBeret = require("../assets/companions/hana-beret.webp");
 const adrianCharcoal = require("../assets/companions/adrian-charcoal.webp");
-const adrianNavy = require("../assets/companions/adrian-navy.webp");
+const adrianSide = require("../assets/companions/adrian-side.webp");
+const adrianGlasses = require("../assets/companions/adrian-glasses.webp");
 const mateoOxford = require("../assets/companions/mateo-oxford.webp");
-const mateoSage = require("../assets/companions/mateo-sage.webp");
+const mateoCurls = require("../assets/companions/mateo-curls.webp");
+const mateoCap = require("../assets/companions/mateo-cap.webp");
 
 export const companions: Companion[] = [
   {
@@ -63,9 +71,9 @@ export const companions: Companion[] = [
     suggestions: ["Mira", "Mimi", "Mae"],
     looks: [
       { id: "knit", outfit: "Grey knit", hair: "Soft curls", thumb: miraKnit, preview: miraKnit, header: miraKnit, wash: { top: "#8FA6B6", mid: "#E7F4FC", bottom: "#A9C8E8" } },
-      { id: "black", outfit: "Black top", hair: "Loose curls", thumb: miraBlack, preview: miraBlack, header: miraBlack, wash: { top: "#879EAE", mid: "#E5F2FC", bottom: "#A3C2E4" } },
-      { id: "cream", outfit: "Cream shirt", hair: "Soft curls", thumb: miraCream, preview: miraCream, header: miraCream, wash: { top: "#8A9FB0", mid: "#E8F4FC", bottom: "#A8C6E6" } },
-      { id: "navy", outfit: "Navy sweater", hair: "Soft curls", thumb: miraNavy, preview: miraNavy, header: miraNavy, wash: { top: "#849AAB", mid: "#E4F1FB", bottom: "#9EBFDF" } },
+      { id: "black", outfit: "Black top", hair: "Low bun", thumb: miraBun, preview: miraBun, header: miraBun, wash: { top: "#879EAE", mid: "#E5F2FC", bottom: "#A3C2E4" } },
+      { id: "cream", outfit: "Cream blouse", hair: "Beret", thumb: miraBeret, preview: miraBeret, header: miraBeret, wash: { top: "#8A9FB0", mid: "#E8F4FC", bottom: "#A8C6E6" } },
+      { id: "navy", outfit: "Navy sweater", hair: "Glasses", thumb: miraGlasses, preview: miraGlasses, header: miraGlasses, wash: { top: "#849AAB", mid: "#E4F1FB", bottom: "#9EBFDF" } },
     ],
   },
   {
@@ -86,6 +94,8 @@ export const companions: Companion[] = [
         wide: true,
         wash: { top: "#6E96C6", mid: "#E4F2FC", bottom: "#9EC4EE" },
       },
+      { id: "puff", outfit: "Rust knit", hair: "Braided puff", thumb: noorPuff, preview: noorPuff, header: noorPuff, wash: { top: "#8FA3B6", mid: "#E7F2FA", bottom: "#B3CDE6" } },
+      { id: "glasses", outfit: "Black blazer", hair: "Glasses", thumb: noorGlasses, preview: noorGlasses, header: noorGlasses, wash: { top: "#849AAB", mid: "#E4F1FB", bottom: "#9EBFDF" } },
     ],
   },
   {
@@ -105,6 +115,8 @@ export const companions: Companion[] = [
         header: julian,
         wash: { top: "#8FA3B6", mid: "#E7F2FA", bottom: "#B3CDE6" },
       },
+      { id: "henley", outfit: "Oatmeal henley", hair: "Low bun", thumb: julianBun, preview: julianBun, header: julianBun, wash: { top: "#8A9FB0", mid: "#E8F4FC", bottom: "#A8C6E6" } },
+      { id: "cap", outfit: "Charcoal shirt", hair: "Cap", thumb: julianCap, preview: julianCap, header: julianCap, wash: { top: "#849AAB", mid: "#E4F1FB", bottom: "#9EBFDF" } },
     ],
   },
   {
@@ -116,7 +128,8 @@ export const companions: Companion[] = [
     suggestions: ["Leila", "Lei", "Lila"],
     looks: [
       { id: "linen", outfit: "Olive linen", hair: "Dark waves", thumb: leilaLinen, preview: leilaLinen, header: leilaLinen, wash: { top: "#8EA4B4", mid: "#E6F3FB", bottom: "#A7C6E4" } },
-      { id: "knit", outfit: "Cream knit", hair: "Dark waves", thumb: leilaKnit, preview: leilaKnit, header: leilaKnit, wash: { top: "#8A9FB0", mid: "#E8F4FC", bottom: "#A8C6E6" } },
+      { id: "knit", outfit: "Cream knit", hair: "Low bun", thumb: leilaBun, preview: leilaBun, header: leilaBun, wash: { top: "#8A9FB0", mid: "#E8F4FC", bottom: "#A8C6E6" } },
+      { id: "glasses", outfit: "Black shirt", hair: "Glasses", thumb: leilaGlasses, preview: leilaGlasses, header: leilaGlasses, wash: { top: "#849AAB", mid: "#E4F1FB", bottom: "#9EBFDF" } },
     ],
   },
   {
@@ -128,7 +141,8 @@ export const companions: Companion[] = [
     suggestions: ["Hana", "Han", "Hani"],
     looks: [
       { id: "turtleneck", outfit: "Black turtleneck", hair: "Sleek bob", thumb: hanaBlack, preview: hanaBlack, header: hanaBlack, wash: { top: "#849AAB", mid: "#E4F1FB", bottom: "#9EBFDF" } },
-      { id: "ivory", outfit: "Ivory blouse", hair: "Sleek bob", thumb: hanaIvory, preview: hanaIvory, header: hanaIvory, wash: { top: "#8FA6B6", mid: "#E7F4FC", bottom: "#A9C8E8" } },
+      { id: "ivory", outfit: "Ivory blouse", hair: "Long hair", thumb: hanaLong, preview: hanaLong, header: hanaLong, wash: { top: "#8FA6B6", mid: "#E7F4FC", bottom: "#A9C8E8" } },
+      { id: "beret", outfit: "Grey cardigan", hair: "Beret", thumb: hanaBeret, preview: hanaBeret, header: hanaBeret, wash: { top: "#8EA4B4", mid: "#E6F3FB", bottom: "#A7C6E4" } },
     ],
   },
   {
@@ -140,7 +154,8 @@ export const companions: Companion[] = [
     suggestions: ["Adrian", "Ade", "Ari"],
     looks: [
       { id: "charcoal", outfit: "Charcoal sweater", hair: "Short sandy", thumb: adrianCharcoal, preview: adrianCharcoal, header: adrianCharcoal, wash: { top: "#879EAE", mid: "#E5F2FC", bottom: "#A3C2E4" } },
-      { id: "navy", outfit: "Navy overshirt", hair: "Short sandy", thumb: adrianNavy, preview: adrianNavy, header: adrianNavy, wash: { top: "#849AAB", mid: "#E4F1FB", bottom: "#9EBFDF" } },
+      { id: "olive", outfit: "Olive shirt", hair: "Side sweep", thumb: adrianSide, preview: adrianSide, header: adrianSide, wash: { top: "#8EA4B4", mid: "#E6F3FB", bottom: "#A7C6E4" } },
+      { id: "glasses", outfit: "Camel coat", hair: "Glasses", thumb: adrianGlasses, preview: adrianGlasses, header: adrianGlasses, wash: { top: "#849AAB", mid: "#E4F1FB", bottom: "#9EBFDF" } },
     ],
   },
   {
@@ -152,7 +167,8 @@ export const companions: Companion[] = [
     suggestions: ["Mateo", "Teo", "Matt"],
     looks: [
       { id: "oxford", outfit: "White shirt", hair: "Short black", thumb: mateoOxford, preview: mateoOxford, header: mateoOxford, wash: { top: "#8FA3B6", mid: "#E7F2FA", bottom: "#B3CDE6" } },
-      { id: "sage", outfit: "Sage knit", hair: "Short black", thumb: mateoSage, preview: mateoSage, header: mateoSage, wash: { top: "#8EA4B4", mid: "#E6F3FB", bottom: "#A7C6E4" } },
+      { id: "sage", outfit: "Sage knit", hair: "Short curls", thumb: mateoCurls, preview: mateoCurls, header: mateoCurls, wash: { top: "#8EA4B4", mid: "#E6F3FB", bottom: "#A7C6E4" } },
+      { id: "cap", outfit: "Denim shirt", hair: "Cap", thumb: mateoCap, preview: mateoCap, header: mateoCap, wash: { top: "#879EAE", mid: "#E5F2FC", bottom: "#A3C2E4" } },
     ],
   },
 ];

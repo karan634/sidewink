@@ -12,7 +12,6 @@ export default function Outfit() {
   const params = useLocalSearchParams<{ edit?: string }>();
   const editing = params.edit === "1";
   const companionId = useApp((state) => state.companionId);
-  const companionName = useApp((state) => state.companionName);
   const outfitId = useApp((state) => state.outfitId);
   const chooseOutfit = useApp((state) => state.chooseOutfit);
   const markStep = useApp((state) => state.markStep);
@@ -29,13 +28,23 @@ export default function Outfit() {
   }
 
   return (
-    <Screen footer={<Button label={editing ? "Save" : "Continue"} onPress={next} />}>
+    <Screen>
       <View style={styles.page}>
-        <BackButton onPress={() => (editing ? router.back() : router.replace("/companion"))} />
-        <Text style={styles.title}>Pick a look</Text>
-        <Text style={styles.sub}>Outfit and hair stay together for {companionName}.</Text>
+        <View>
+          <BackButton onPress={() => (editing ? router.back() : router.replace("/companion"))} />
+          <Text style={styles.title}>Pick a look</Text>
+          <Text style={styles.sub}>
+            Each look changes the hair and the clothes.{"\n"}
+            Some looks add glasses or a hat.
+          </Text>
+        </View>
         <View style={styles.card}>
-          <Image source={look.preview} style={styles.photo} contentFit="cover" contentPosition={look.wide ? "center" : "top"} />
+          <Image
+            source={look.preview}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            contentPosition={look.wide ? "center" : "top"}
+          />
           <LinearGradient colors={["transparent", "rgba(12,18,32,0.72)"]} style={styles.fade} />
           <View style={styles.overlay}>
             <Text style={styles.lookName}>
@@ -59,17 +68,27 @@ export default function Outfit() {
             </ScrollView>
           </View>
         </View>
+        <View style={styles.footer}>
+          <Button label={editing ? "Save" : "Continue"} onPress={next} />
+        </View>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, paddingHorizontal: 22, paddingTop: 8 },
+  page: { flex: 1, minHeight: 0, paddingHorizontal: 22, paddingTop: 8 },
   title: { fontFamily: font.serif, fontSize: 32, lineHeight: 36, color: colors.navy, marginTop: 4 },
-  sub: { fontFamily: font.sans, fontSize: 15, lineHeight: 21, color: colors.muted, marginTop: 6, marginBottom: 14 },
-  card: { flex: 1, borderRadius: 28, overflow: "hidden", backgroundColor: colors.icon },
-  photo: { width: "100%", height: "100%" },
+  sub: { fontFamily: font.sans, fontSize: 15, lineHeight: 21, color: colors.muted, marginTop: 6 },
+  card: {
+    flex: 1,
+    minHeight: 0,
+    marginTop: 16,
+    marginBottom: 8,
+    borderRadius: 28,
+    overflow: "hidden",
+    backgroundColor: colors.navy,
+  },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 180 },
   overlay: { position: "absolute", left: 14, right: 14, bottom: 14 },
   lookName: { fontFamily: font.sansSemi, fontSize: 16, color: colors.white, marginBottom: 10 },
@@ -77,4 +96,5 @@ const styles = StyleSheet.create({
   thumb: { width: 64, height: 80, borderRadius: 16, overflow: "hidden", borderWidth: 2, borderColor: "rgba(255,255,255,0.75)" },
   thumbOn: { borderColor: colors.navy },
   thumbImage: { width: "100%", height: "100%" },
+  footer: { paddingTop: 8, paddingBottom: 8 },
 });
