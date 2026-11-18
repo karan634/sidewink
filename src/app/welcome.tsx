@@ -27,7 +27,7 @@ export default function Welcome() {
     >
       <View style={styles.copy}>
         <Image
-          source={require("../../assets/wordmark.png")}
+          source={require("../../assets/wordmark.webp")}
           style={styles.mark}
           contentFit="contain"
           accessibilityLabel="Sidewink"

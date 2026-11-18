@@ -47,7 +47,7 @@ export default function Register() {
       <View style={styles.page}>
         <BackButton onPress={() => router.replace("/welcome")} />
         <Image
-          source={require("../../assets/wordmark-navy.png")}
+          source={require("../../assets/wordmark-navy.webp")}
           style={styles.brand}
           contentFit="contain"
           accessibilityLabel="Sidewink"

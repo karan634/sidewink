@@ -87,7 +87,7 @@ export default function RootLayout() {
     return (
       <View style={{ flex: 1, backgroundColor: colors.washTop, alignItems: "center", justifyContent: "center" }}>
         <Image
-          source={require("../../assets/wordmark-navy.png")}
+          source={require("../../assets/wordmark-navy.webp")}
           style={{ width: 126, height: 27.8 }}
           contentFit="contain"
           accessibilityLabel="Sidewink"

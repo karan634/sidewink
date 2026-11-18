@@ -37,13 +37,13 @@ export type Companion = {
   looks: Look[];
 };
 
-const miraKnit = require("../assets/companions/mira-smile.jpg");
-const miraBlack = require("../assets/companions/mira-black.jpg");
-const miraCream = require("../assets/companions/mira-cream.jpg");
-const miraNavy = require("../assets/companions/mira-navy.jpg");
-const noor = require("../assets/companions/noor.jpg");
-const noorHeader = require("../assets/chat-header.png");
-const julian = require("../assets/companions/julian.jpg");
+const miraKnit = require("../assets/companions/mira-smile.webp");
+const miraBlack = require("../assets/companions/mira-black.webp");
+const miraCream = require("../assets/companions/mira-cream.webp");
+const miraNavy = require("../assets/companions/mira-navy.webp");
+const noor = require("../assets/companions/noor.webp");
+const noorHeader = require("../assets/chat-header.webp");
+const julian = require("../assets/companions/julian.webp");
 
 export const companions: Companion[] = [
   {
@@ -51,7 +51,7 @@ export const companions: Companion[] = [
     name: "Mira",
     gender: "female",
     line: "Stays close and remembers the small things.",
-    face: require("../assets/companions/mira-hero.jpg"),
+    face: require("../assets/companions/mira-hero.webp"),
     suggestions: ["Mira", "Mimi", "Mae"],
     looks: [
       { id: "knit", outfit: "Grey knit", hair: "Soft curls", thumb: miraKnit, preview: miraKnit, header: miraKnit, wash: { top: "#8FA6B6", mid: "#E7F4FC", bottom: "#A9C8E8" } },
