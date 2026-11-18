@@ -4,7 +4,7 @@
     "slug": "sidewink",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/app-icon.png",
     "userInterfaceStyle": "light",
     "scheme": "sidewink",
     "ios": {
@@ -14,15 +14,15 @@
     "android": {
       "package": "app.sidewink.friend",
       "adaptiveIcon": {
-        "backgroundColor": "#E6EEF9",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#CDE6FD",
+        "foregroundImage": "./assets/icons/adaptive-foreground.png",
+        "backgroundImage": "./assets/icons/adaptive-background.png",
+        "monochromeImage": "./assets/icons/adaptive-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png",
+      "favicon": "./assets/icons/favicon-light.ico",
       "bundler": "metro"
     },
     "plugins": [
