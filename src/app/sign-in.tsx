@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -36,7 +37,12 @@ export default function SignIn() {
   return (
     <Screen wash>
       <View style={styles.page}>
-        <Text style={styles.brand}>Sidewink</Text>
+        <Image
+          source={require("../../assets/wordmark-navy.png")}
+          style={styles.brand}
+          contentFit="contain"
+          accessibilityLabel="Sidewink"
+        />
         <Text style={styles.sub}>Sign in to continue</Text>
         <View style={styles.stack}>
           <AuthButton icon="mail-outline" label="Continue with Email" onPress={() => setEmailOpen(true)} />
@@ -87,7 +93,7 @@ function AuthButton({
 
 const styles = StyleSheet.create({
   page: { flex: 1, paddingHorizontal: 28, paddingTop: 108 },
-  brand: { fontFamily: font.sansSemi, fontSize: 40, color: colors.navy, textAlign: "center", letterSpacing: -0.6 },
+  brand: { width: 180, height: 39.7, alignSelf: "center" },
   sub: { fontFamily: font.sans, fontSize: 16, color: colors.muted, textAlign: "center", marginTop: 10 },
   stack: { marginTop: 64, gap: 14 },
   note: {
