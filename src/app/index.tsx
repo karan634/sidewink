@@ -1,10 +1,10 @@
+import { Image } from "expo-image";
 import { Redirect } from "expo-router";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { Screen } from "../components/ui";
 import { setupHref } from "../data";
 import { useApp } from "../store";
-import { colors, font } from "../theme";
 
 export default function Index() {
   const hydrated = useApp((state) => state.hydrated);
@@ -18,7 +18,12 @@ export default function Index() {
     return (
       <Screen>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ fontFamily: font.sansSemi, fontSize: 28, color: colors.navy }}>Sidewink</Text>
+          <Image
+            source={require("../../assets/wordmark-navy.png")}
+            style={{ width: 126, height: 27.8 }}
+            contentFit="contain"
+            accessibilityLabel="Sidewink"
+          />
         </View>
       </Screen>
     );

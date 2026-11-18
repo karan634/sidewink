@@ -8,10 +8,11 @@ import {
   Manrope_600SemiBold,
   Manrope_700Bold,
 } from "@expo-google-fonts/manrope";
+import { Image } from "expo-image";
 import { router, Stack, useGlobalSearchParams, useSegments } from "expo-router";
 import { useFonts } from "expo-font";
 import { useEffect } from "react";
-import { Platform, Text, View } from "react-native";
+import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -85,7 +86,12 @@ export default function RootLayout() {
   if (!ready) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.washTop, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ fontSize: 28, color: colors.navy }}>Sidewink</Text>
+        <Image
+          source={require("../../assets/wordmark-navy.png")}
+          style={{ width: 126, height: 27.8 }}
+          contentFit="contain"
+          accessibilityLabel="Sidewink"
+        />
       </View>
     );
   }
