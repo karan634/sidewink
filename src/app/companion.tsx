@@ -17,7 +17,23 @@ export default function Companion() {
   const markStep = useApp((state) => state.markStep);
   const selected = companionById(companionId);
   const [tab, setTab] = useState<CompanionGender>(selected.gender);
+  const [picked, setPicked] = useState<Partial<Record<CompanionGender, string>>>({
+    [selected.gender]: selected.id,
+  });
   const faces = companionsByGender(tab);
+  const shown = (selected.gender === tab ? selected : faces[0]) ?? selected;
+
+  function selectTab(gender: CompanionGender) {
+    setTab(gender);
+    const group = companionsByGender(gender);
+    const next = group.find((item) => item.id === picked[gender]) ?? group[0];
+    if (next) chooseCompanion(next.id);
+  }
+
+  function choose(id: string) {
+    setPicked((current) => ({ ...current, [tab]: id }));
+    chooseCompanion(id);
+  }
 
   function next() {
     if (editing) {
@@ -41,7 +57,7 @@ export default function Companion() {
                 key={gender}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
-                onPress={() => setTab(gender)}
+                onPress={() => selectTab(gender)}
                 style={[styles.tab, on && styles.tabOn]}
               >
                 <Text style={[styles.tabText, on && styles.tabTextOn]}>{gender === "female" ? "Female" : "Male"}</Text>
@@ -50,18 +66,18 @@ export default function Companion() {
           })}
         </View>
         <View style={styles.card}>
-          <Image source={selected.face} style={styles.photo} contentFit="cover" contentPosition="top" />
+          <Image source={shown.face} style={styles.photo} contentFit="cover" contentPosition="top" />
           <LinearGradient colors={["transparent", "rgba(12,18,32,0.78)"]} style={styles.fade} />
           <View style={styles.caption}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.faces}>
               {faces.map((item) => {
-                const on = item.id === selected.id;
+                const on = item.id === shown.id;
                 return (
                   <Pressable
                     key={item.id}
                     accessibilityLabel={item.name}
                     accessibilityState={{ selected: on }}
-                    onPress={() => chooseCompanion(item.id)}
+                    onPress={() => choose(item.id)}
                     style={[styles.face, on && styles.faceOn]}
                   >
                     <Image source={item.face} style={styles.faceImage} contentFit="cover" contentPosition="top" />
@@ -69,8 +85,8 @@ export default function Companion() {
                 );
               })}
             </ScrollView>
-            <Text style={styles.name}>{selected.name}</Text>
-            <Text style={styles.line}>{selected.line}</Text>
+            <Text style={styles.name}>{shown.name}</Text>
+            <Text style={styles.line}>{shown.line}</Text>
           </View>
         </View>
       </View>
