@@ -26,7 +26,12 @@ export default function Welcome() {
       footer={<Button tone="light" label="Sign in" onPress={() => router.push("/sign-in")} />}
     >
       <View style={styles.copy}>
-        <Text style={styles.brand}>Sidewink</Text>
+        <Image
+          source={require("../../assets/wordmark.png")}
+          style={styles.mark}
+          contentFit="contain"
+          accessibilityLabel="Sidewink"
+        />
         <Text style={styles.title}>Meet your companion.</Text>
       </View>
     </Screen>
@@ -35,6 +40,6 @@ export default function Welcome() {
 
 const styles = StyleSheet.create({
   copy: { flex: 1, justifyContent: "flex-end", paddingHorizontal: 24, paddingBottom: 18 },
-  brand: { fontFamily: font.sansSemi, fontSize: 20, color: colors.white, marginBottom: 6, letterSpacing: -0.3 },
+  mark: { width: 120, height: 27.3, marginBottom: 6 },
   title: { fontFamily: font.serif, fontSize: 40, lineHeight: 44, color: colors.white, maxWidth: 280 },
 });
