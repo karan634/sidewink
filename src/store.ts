@@ -32,6 +32,8 @@ export type ChatMessage = {
   image?: { companionId: string; outfitId: string };
   voice?: { seconds: number; bars: number[] };
   createdAt: number;
+  /** When set, the companion message stays hidden until this time and a typing bubble shows. */
+  readyAt?: number;
 };
 
 type Data = {
@@ -270,7 +272,7 @@ export const useApp = create<Store>()(
         if (!trimmed) return { ok: false };
         const current = rolled(get());
         const reply = respond(current, trimmed, true);
-        set(reply.patch);
+        set({ ...reply.patch, messages: holdCompanion(current, reply.patch.messages ?? []) });
         return { ok: true };
       },
 
@@ -292,7 +294,7 @@ export const useApp = create<Store>()(
         const them: ChatMessage = { id: uid(), from: "them", text: heard, createdAt: Date.now() };
         set({
           ...dayPatch(current),
-          messages: [...current.messages, you, them],
+          messages: holdCompanion(current, [...current.messages, you, them]),
           messagesToday: current.messagesToday + 1,
         });
         return { ok: true };
@@ -307,7 +309,10 @@ export const useApp = create<Store>()(
             : "That's today's picture. Plus is five a day, and unused ones don't roll over.";
           set({
             ...dayPatch(current),
-            messages: [...current.messages, { id: uid(), from: "them", text: note, createdAt: Date.now() }],
+            messages: holdCompanion(current, [
+              ...current.messages,
+              { id: uid(), from: "them", text: note, createdAt: Date.now() },
+            ]),
           });
           return { ok: false, reason: "limit" };
         }
@@ -315,7 +320,7 @@ export const useApp = create<Store>()(
         set({
           ...dayPatch(current),
           imagesToday: current.imagesToday + 1,
-          messages: [
+          messages: holdCompanion(current, [
             ...current.messages,
             {
               id: uid(),
@@ -324,7 +329,7 @@ export const useApp = create<Store>()(
               image: { companionId: current.companionId, outfitId: current.outfitId },
               createdAt: Date.now(),
             },
-          ],
+          ]),
         });
         return { ok: true };
       },
@@ -444,6 +449,41 @@ if (useApp.persist.hasHydrated()) {
 
 function firstName(value: string) {
   return value.trim().split(/\s+/)[0] ?? "";
+}
+
+export function typingMs(text: string) {
+  const size = Math.max(1, text.trim().length);
+  return Math.round(Math.min(4800, Math.max(1000, 650 + size * 25)));
+}
+
+function holdCompanion(current: Data, messages: ChatMessage[]) {
+  const known = new Set(current.messages.map((item) => item.id));
+  const start = current.messages.reduce((latest, item) => {
+    if (item.readyAt && item.readyAt > latest) return item.readyAt;
+    return latest;
+  }, Date.now());
+  let cursor = start;
+  let batch: ChatMessage[] = [];
+  const held: ChatMessage[] = [];
+
+  function flush() {
+    if (!batch.length) return;
+    cursor += typingMs(batch.map((item) => item.text).join(" "));
+    const readyAt = cursor;
+    held.push(...batch.map((item) => ({ ...item, readyAt })));
+    batch = [];
+  }
+
+  for (const item of messages) {
+    if (known.has(item.id) || item.from === "you" || item.readyAt) {
+      flush();
+      held.push(item);
+      continue;
+    }
+    batch.push(item);
+  }
+  flush();
+  return held;
 }
 
 function voiceReply(current: Data) {

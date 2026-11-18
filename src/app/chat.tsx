@@ -32,6 +32,7 @@ export default function Chat() {
   const sendVoice = useApp((state) => state.sendVoice);
   const sendPicture = useApp((state) => state.sendPicture);
   const [text, setText] = useState("");
+  const [now, setNow] = useState(() => Date.now());
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [playingId, setPlayingId] = useState<string | null>(null);
@@ -63,11 +64,23 @@ export default function Chat() {
       })();
   const capped = !plus && messagesToday >= limits.freeMessages;
   const canSend = text.trim().length > 0;
+  const visible = messages.filter((message) => !message.readyAt || message.readyAt <= now);
+  const typingAt = messages.reduce((soon, message) => {
+    if (!message.readyAt || message.readyAt <= now) return soon;
+    return soon === 0 || message.readyAt < soon ? message.readyAt : soon;
+  }, 0);
+  const typing = typingAt > 0;
+
+  useEffect(() => {
+    if (!typingAt) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, typingAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [typingAt]);
 
   useEffect(() => {
     const timer = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 40);
     return () => clearTimeout(timer);
-  }, [messages.length]);
+  }, [visible.length, typing]);
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof document === "undefined") return;
@@ -185,7 +198,7 @@ export default function Chat() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {messages.map((message) => {
+          {visible.map((message) => {
             const mine = message.from === "you";
             if (message.voice) {
               const playing = playingId === message.id;
@@ -240,6 +253,7 @@ export default function Chat() {
               </View>
             );
           })}
+          {typing ? <TypingBubble /> : null}
         </ScrollView>
 
         {capped ? (
@@ -346,6 +360,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
   },
   mine: { backgroundColor: colors.navy },
+  typing: { flexDirection: "row", alignItems: "center", gap: 5, minWidth: 62, paddingVertical: 16 },
+  typingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#7B879C" },
   bubbleText: { fontFamily: font.sansMedium, fontSize: 16, lineHeight: 22, color: colors.navy },
   mineText: { color: colors.white },
   card: {
@@ -502,6 +518,29 @@ function ChatWash({ wash }: { wash: { top: string; mid: string; bottom: string }
         locations={[0, 0.24, 0.68, 1]}
         style={StyleSheet.absoluteFill}
       />
+    </View>
+  );
+}
+
+function TypingBubble() {
+  const [frame, setFrame] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setFrame((value) => (value + 1) % 3), 320);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <View accessibilityLabel="Typing" accessibilityRole="text" style={styles.bubbleWrap}>
+      <View style={[styles.bubble, styles.theirs, styles.typing]}>
+        {[0, 1, 2].map((index) => (
+          <View
+            key={index}
+            style={[
+              styles.typingDot,
+              { opacity: frame === index ? 1 : 0.35, transform: [{ translateY: frame === index ? -2 : 0 }] },
+            ]}
+          />
+        ))}
+      </View>
     </View>
   );
 }
