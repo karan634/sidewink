@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -45,7 +46,12 @@ export default function Register() {
     <Screen footer={<Button label="Continue" onPress={continueNext} />}>
       <View style={styles.page}>
         <BackButton onPress={() => router.replace("/welcome")} />
-        <Text style={styles.brand}>Sidewink</Text>
+        <Image
+          source={require("../../assets/wordmark-navy.png")}
+          style={styles.brand}
+          contentFit="contain"
+          accessibilityLabel="Sidewink"
+        />
         <Text style={styles.title}>Tell us about yourself</Text>
         <Text style={styles.sub}>This stays on your device and shapes how your companion talks to you.</Text>
         <Text style={styles.label}>Name</Text>
@@ -91,7 +97,7 @@ function validAge(value: string) {
 
 const styles = StyleSheet.create({
   page: { flex: 1, paddingHorizontal: 22, paddingTop: 8 },
-  brand: { fontFamily: font.sansSemi, fontSize: 22, color: colors.navy, letterSpacing: -0.4, marginTop: 8 },
+  brand: { width: 112, height: 24.7, marginTop: 8 },
   title: { fontFamily: font.serif, fontSize: 34, lineHeight: 38, color: colors.navy, marginTop: 18 },
   sub: { fontFamily: font.sans, fontSize: 15, lineHeight: 21, color: colors.muted, marginTop: 8, marginBottom: 8 },
   label: { fontFamily: font.sansSemi, fontSize: 13, color: colors.navy, marginTop: 16, marginBottom: 8 },
