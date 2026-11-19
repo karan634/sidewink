@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@electric-sql/pglite": "^0.5.17",
     "@expo-google-fonts/manrope": "^0.4.3",
     "@expo-google-fonts/newsreader": "^0.4.1",
     "@expo/vector-icons": "^15.0.2",
@@ -19,6 +20,7 @@
     "expo-router": "~58.0.31",
     "expo-speech": "~58.0.4",
     "expo-status-bar": "~58.0.5",
+    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
@@ -29,6 +31,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   },
@@ -37,7 +40,8 @@
     "android": "expo start --android --port 3947",
     "ios": "expo start --ios --port 3947",
     "web": "expo start --web --port 3947",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build": "expo export --platform web && node scripts/migrate.mjs"
   },
   "private": true
 }

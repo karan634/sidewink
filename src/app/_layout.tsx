@@ -16,6 +16,7 @@ import { AppState, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { restoreSession } from "../account";
 import { LockGate } from "../components/LockGate";
 import { setupHref } from "../data";
 import { colors } from "../theme";
@@ -38,6 +39,7 @@ const APP = new Set([
 ]);
 
 const ONBOARD = new Set(["interests", "companion", "outfit", "name", "vibe"]);
+const OPEN = new Set(["welcome", "sign-in", "create", "verify", "reset"]);
 
 export default function RootLayout() {
   const [ready] = useFonts({
@@ -57,6 +59,10 @@ export default function RootLayout() {
   const ensureDay = useApp((state) => state.ensureDay);
   const segments = useSegments();
   const params = useGlobalSearchParams<{ edit?: string }>();
+
+  useEffect(() => {
+    void restoreSession();
+  }, []);
 
   useEffect(() => {
     if (Platform.OS === "web" && typeof document !== "undefined") {
@@ -81,15 +87,15 @@ export default function RootLayout() {
     const top = segments[0] ?? "";
     if (!top || top === "index") return;
     const editing = params.edit === "1";
-    if (!signedIn && top !== "welcome" && top !== "sign-in" && top !== "register") {
+    if (!signedIn && !OPEN.has(top)) {
       router.replace("/welcome");
       return;
     }
-    if (signedIn && !onboarded && (APP.has(top) || top === "welcome" || top === "sign-in")) {
+    if (signedIn && !onboarded && (APP.has(top) || OPEN.has(top))) {
       router.replace(setupHref(setupStep));
       return;
     }
-    if (signedIn && onboarded && (top === "welcome" || top === "sign-in" || top === "register" || (ONBOARD.has(top) && !editing))) {
+    if (signedIn && onboarded && (OPEN.has(top) || top === "register" || (ONBOARD.has(top) && !editing))) {
       router.replace("/chat");
     }
   }, [hydrated, ready, signedIn, onboarded, setupStep, segments, params.edit]);

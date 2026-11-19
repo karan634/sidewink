@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+import { logout } from "../account";
 import { BackButton, Button, Field, Screen, TextLink } from "../components/ui";
 import { useApp } from "../store";
 import { colors, font } from "../theme";
@@ -11,10 +12,10 @@ export default function Account() {
   const email = useApp((state) => state.email);
   const provider = useApp((state) => state.provider);
   const setUserName = useApp((state) => state.setUserName);
-  const signOut = useApp((state) => state.signOut);
   const [name, setName] = useState(userName);
+  const [busy, setBusy] = useState(false);
 
-  const via = provider === "apple" ? "Apple" : provider === "google" ? "Google" : email || "This device";
+  const via = provider === "apple" ? "Apple" : provider === "google" ? "Google" : email || "Email";
 
   return (
     <Screen
@@ -28,10 +29,11 @@ export default function Account() {
             }}
           />
           <TextLink
-            label="Sign out"
+            label={busy ? "Signing out…" : "Sign out"}
             onPress={() => {
-              signOut();
-              router.replace("/welcome");
+              if (busy) return;
+              setBusy(true);
+              void logout().then(() => router.replace("/welcome"));
             }}
           />
         </>
@@ -40,7 +42,7 @@ export default function Account() {
       <View style={styles.page}>
         <BackButton />
         <Text style={styles.title}>Account</Text>
-        <Text style={styles.sub}>Signed in with {via}. This stays on the device.</Text>
+        <Text style={styles.sub}>Signed in with {via}.</Text>
         <Text style={styles.label}>Name</Text>
         <Field value={name} onChangeText={setName} placeholder="Your name" autoCapitalize="words" />
       </View>

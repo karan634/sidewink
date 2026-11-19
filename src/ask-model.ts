@@ -1,15 +1,17 @@
-import { Platform } from "react-native";
-
 import type { ChatRequest } from "./model";
+import { apiOrigin, readSessionToken } from "./session";
 
 export async function askModel(
   request: ChatRequest,
 ): Promise<{ text: string; inputTokens: number; outputTokens: number } | null> {
-  if (Platform.OS !== "web") return null;
   try {
-    const response = await fetch("/api/chat", {
+    const token = await readSessionToken();
+    const headers = new Headers({ "Content-Type": "application/json" });
+    if (token) headers.set("authorization", `Bearer ${token}`);
+    const response = await fetch(`${apiOrigin()}/api/chat`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
+      credentials: "include",
       body: JSON.stringify(request),
       signal: AbortSignal.timeout(12000),
     });

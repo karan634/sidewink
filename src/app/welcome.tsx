@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button, Screen } from "../components/ui";
 import { companions } from "../data";
@@ -23,7 +23,14 @@ export default function Welcome() {
           />
         </View>
       }
-      footer={<Button tone="light" label="Get started" onPress={() => router.push("/sign-in")} />}
+      footer={
+        <View style={styles.footer}>
+          <Button tone="light" label="Get started" onPress={() => router.push("/create")} />
+          <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={styles.signIn}>
+            <Text style={styles.signInText}>Sign in</Text>
+          </Pressable>
+        </View>
+      }
     >
       <View style={styles.copy}>
         <Image
@@ -42,4 +49,7 @@ const styles = StyleSheet.create({
   copy: { flex: 1, justifyContent: "flex-end", paddingHorizontal: 24, paddingBottom: 18 },
   mark: { width: 120, height: 27.3, marginBottom: 6 },
   title: { fontFamily: font.serif, fontSize: 40, lineHeight: 44, color: colors.white, maxWidth: 280 },
+  footer: { gap: 4 },
+  signIn: { height: 44, alignItems: "center", justifyContent: "center" },
+  signInText: { fontFamily: font.sansSemi, fontSize: 15, color: colors.white },
 });

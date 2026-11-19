@@ -6,7 +6,7 @@ The default companion is Mira. You can pick Noor or Julian, rename them, and cho
 
 ## What you can do
 
-- Sign in on this device, pick interests, a companion, a look, and a vibe.
+- Create an account with email and password, confirm the code, then pick a companion, a look, and a vibe. Sign-in restores that account. Apple and Google appear only after their real sign-in is configured.
 - Chat. The first 25 messages a day are the full friend. After that, replies get shorter until tomorrow. Plus removes the cap. Ordinary lines use GPT-5 nano when `OPENAI_API_KEY` is set, and the on-device lines when it is not. Crisis and explicit lines never leave the phone.
 - Keep a notebook. Interests, people, and routines are visible and editable. Say “remember that…” and it lands there.
 - Ask for a picture. Free is one a day. Plus is five. Unused pictures do not roll over.
@@ -23,6 +23,8 @@ npx expo start --web --port 3947
 ```
 
 Copy `.env.example` to `.env` and set `OPENAI_API_KEY` if you want live replies. Without it, chat still answers from the on-device lines. The request sends a stable persona, up to three matching notes, and the last six turns, and the reply is capped at 80 tokens.
+
+Accounts are email and password. A 6-digit code confirms the address and resets a password. Set `RESEND_API_KEY` and `AUTH_FROM_EMAIL` so those codes are emailed. Until then, the app still creates the code but cannot deliver it. Apple and Google stay hidden until a real sign-in client is connected. Each account's companion, chat, and notebook are stored separately on the device. With `DATABASE_URL`, accounts live in Postgres. Without it, they live in `.data/pglite`.
 
 Privacy can save those ordinary pairs on this device for a later fine-tune. The app does not train a model. A private 8B model waits until 3,000 lines are saved and the API bill passes about $576, the cost of keeping a 24GB GPU on for a month.
 

@@ -24,6 +24,7 @@ import {
 import { askModel } from "./ask-model";
 import { buildChatRequest, cleanModelText, rememberPair, type TrainingPair } from "./model";
 import { craftReply, scriptedReply } from "./reply";
+import { getActiveUserId, setActiveUserId } from "./session";
 import type { LockMethod } from "./lock";
 import { limits } from "./theme";
 
@@ -48,6 +49,7 @@ type Data = {
   userGender: UserGender | "";
   email: string;
   provider: Provider;
+  userId: string;
   companionId: string;
   companionName: string;
   nameSet: boolean;
@@ -79,8 +81,8 @@ type Data = {
 
 type Store = Data & {
   hydrated: boolean;
+  authReady: boolean;
   unlocked: boolean;
-  signIn: (input: { userName?: string; email?: string; provider: Provider }) => void;
   saveAbout: (input: { userName: string; age: number; gender: UserGender }) => void;
   draftAbout: (input: { userName: string; age: number | null; gender: UserGender | "" }) => void;
   saveNaming: (input: { companionName: string; callName: string }) => void;
@@ -131,6 +133,7 @@ const initial: Data = {
   userGender: "",
   email: "",
   provider: "",
+  userId: "",
   companionId: "mira",
   companionName: "Mira",
   nameSet: false,
@@ -192,22 +195,10 @@ export const useApp = create<Store>()(
     (set, get) => ({
       ...initial,
       hydrated: false,
+      authReady: false,
       unlocked: true,
       replyPending: false,
       replyEpoch: 0,
-
-      signIn: ({ userName, email, provider }) => {
-        const name = userName?.trim().slice(0, 24) ?? "";
-        const current = get();
-        const nextName = name || current.userName;
-        set({
-          signedIn: true,
-          provider,
-          email: email?.trim() || current.email,
-          userName: nextName,
-          callName: current.callName || firstName(nextName),
-        });
-      },
 
       draftAbout: ({ userName, age, gender }) => {
         set({
@@ -248,7 +239,18 @@ export const useApp = create<Store>()(
 
       markStep: (step) => set({ setupStep: furthestStep(get().setupStep, step) }),
 
-      signOut: () => set({ signedIn: false }),
+      signOut: () => {
+        setActiveUserId(null);
+        set({
+          ...initial,
+          dayKey: todayKey(),
+          hydrated: true,
+          authReady: true,
+          unlocked: true,
+          replyPending: false,
+          replyEpoch: get().replyEpoch + 1,
+        });
+      },
 
       setInterests: (labels) => {
         const memories = get().memories.filter((item) => item.source !== "onboarding");
@@ -470,10 +472,23 @@ export const useApp = create<Store>()(
     {
       name: "sidewink",
       storage: createJSONStorage(() => ({
-        getItem: (name) => (typeof window === "undefined" ? null : AsyncStorage.getItem(name)),
-        setItem: (name, value) => (typeof window === "undefined" ? undefined : AsyncStorage.setItem(name, value)),
-        removeItem: (name) => (typeof window === "undefined" ? undefined : AsyncStorage.removeItem(name)),
+        getItem: (name) => {
+          const key = scopedKey(name);
+          if (!key) return null;
+          return AsyncStorage.getItem(key);
+        },
+        setItem: (name, value) => {
+          const key = scopedKey(name);
+          if (!key) return undefined;
+          return AsyncStorage.setItem(key, value);
+        },
+        removeItem: (name) => {
+          const key = scopedKey(name);
+          if (!key) return undefined;
+          return AsyncStorage.removeItem(key);
+        },
       })),
+      skipHydration: true,
       partialize: (state) => ({
         signedIn: state.signedIn,
         onboarded: state.onboarded,
@@ -483,6 +498,7 @@ export const useApp = create<Store>()(
         userGender: state.userGender,
         email: state.email,
         provider: state.provider,
+        userId: state.userId,
         companionId: state.companionId,
         companionName: state.companionName,
         nameSet: state.nameSet,
@@ -512,14 +528,16 @@ export const useApp = create<Store>()(
         tokensOut: state.tokensOut,
       }),
       onRehydrateStorage: () => (state) => {
-        useApp.setState({ hydrated: true, unlocked: !state?.lockMethod });
+        useApp.setState({ hydrated: true, unlocked: !state?.lockMethod, signedIn: true, authReady: true });
       },
     },
   ),
 );
 
-if (useApp.persist.hasHydrated()) {
-  useApp.setState({ hydrated: true, unlocked: !useApp.getState().lockMethod });
+function scopedKey(name: string) {
+  if (typeof window === "undefined") return null;
+  const id = getActiveUserId();
+  return id ? `${name}:${id}` : null;
 }
 
 function firstName(value: string) {
@@ -621,7 +639,7 @@ async function completeOpen(epoch: number, base: Data, text: string) {
     model = null;
   }
   const state = useApp.getState();
-  if (state.replyEpoch !== epoch) return;
+  if (state.replyEpoch !== epoch || state.userId !== base.userId) return;
   const fallback = craftReply(text, { ...replyContext(base), capped: false });
   const spoken = cleanModelText(model?.text ?? "") || fallback.text;
   const reply = continueReply(state, { ...fallback, text: spoken });

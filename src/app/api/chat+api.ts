@@ -1,6 +1,9 @@
+import { userFromRequest } from "../../lib/auth";
 import { completeChat, parseChatRequest } from "../../model";
 
 export async function POST(request: Request): Promise<Response> {
+  const user = await userFromRequest(request);
+  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
   let body: unknown;
   try {
     body = await request.json();

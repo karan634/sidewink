@@ -11,8 +11,6 @@ export default function Index() {
   const signedIn = useApp((state) => state.signedIn);
   const onboarded = useApp((state) => state.onboarded);
   const setupStep = useApp((state) => state.setupStep);
-  const userName = useApp((state) => state.userName);
-  const userAge = useApp((state) => state.userAge);
 
   if (!hydrated) {
     return (
@@ -29,10 +27,7 @@ export default function Index() {
     );
   }
 
-  if (!signedIn) {
-    if (!onboarded && (userName.trim().length >= 2 || userAge)) return <Redirect href="/register" />;
-    return <Redirect href="/welcome" />;
-  }
+  if (!signedIn) return <Redirect href="/welcome" />;
   if (!onboarded) return <Redirect href={setupHref(setupStep)} />;
   return <Redirect href="/chat" />;
 }
