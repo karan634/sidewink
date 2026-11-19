@@ -572,17 +572,16 @@ function Waveform({
   return (
     <View style={styles.wave}>
       {values.map((value, index) => {
-        const trailing = live && index > count - 7;
         const heard = !live && index / values.length < progress;
         return (
           <View
             key={index}
             style={{
-              width: trailing ? 3 : 2,
-              height: trailing ? 3 : 4 + value * 16,
+              width: 2,
+              height: 4 + value * 16,
               borderRadius: 2,
               backgroundColor: color,
-              opacity: trailing ? 0.45 : progress > 0 ? (heard ? 1 : 0.4) : 0.95,
+              opacity: progress > 0 ? (heard ? 1 : 0.4) : 0.95,
             }}
           />
         );
