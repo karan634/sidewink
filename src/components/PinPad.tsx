@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, font } from "../theme";
 
@@ -20,18 +20,30 @@ export function PinPad({
   onComplete: (pin: string) => void;
 }) {
   const [digits, setDigits] = useState("");
+  const [shown, setShown] = useState(error);
+  const shake = useRef(new Animated.Value(0)).current;
   const complete = useRef(onComplete);
   complete.current = onComplete;
 
   useEffect(() => {
     setDigits("");
-  }, [resetKey]);
+    setShown(error);
+    if (!error) return;
+    shake.setValue(0);
+    Animated.sequence([
+      Animated.timing(shake, { toValue: 1, duration: 50, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: -1, duration: 50, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: 1, duration: 50, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: 0, duration: 50, useNativeDriver: true }),
+    ]).start();
+  }, [resetKey, error, shake]);
 
   useEffect(() => {
     if (digits.length === 6) complete.current(digits);
   }, [digits]);
 
   function press(key: string) {
+    setShown("");
     if (key === "del") {
       setDigits((current) => current.slice(0, -1));
       return;
@@ -42,13 +54,17 @@ export function PinPad({
   return (
     <View style={styles.wrap}>
       <Text style={styles.title}>{title}</Text>
-      <Text style={styles.sub}>{subtitle}</Text>
-      <View style={styles.dots} accessibilityLabel={`${digits.length} of 6 digits`}>
+      <Text style={styles.sub} accessibilityLiveRegion="polite">
+        {shown || subtitle}
+      </Text>
+      <Animated.View
+        style={[styles.dots, { transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-7, 7] }) }] }]}
+        accessibilityLabel={`${digits.length} of 6 digits`}
+      >
         {Array.from({ length: 6 }, (_, index) => (
           <View key={index} style={[styles.dot, index < digits.length && styles.dotOn]} />
         ))}
-      </View>
-      <Text style={styles.error}>{error || " "}</Text>
+      </Animated.View>
       <View style={styles.grid}>
         {keys.map((key) =>
           key === "" ? (
@@ -78,10 +94,9 @@ const styles = StyleSheet.create({
   wrap: { alignItems: "center" },
   title: { fontFamily: font.serif, fontSize: 32, lineHeight: 36, color: colors.navy, textAlign: "center" },
   sub: { fontFamily: font.sans, fontSize: 15, lineHeight: 21, color: colors.muted, textAlign: "center", marginTop: 8 },
-  dots: { flexDirection: "row", gap: 12, marginTop: 22 },
+  dots: { flexDirection: "row", gap: 12, marginTop: 22, marginBottom: 28 },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: colors.navy },
   dotOn: { backgroundColor: colors.navy },
-  error: { minHeight: 20, marginTop: 12, fontFamily: font.sansMedium, fontSize: 13, color: colors.red, textAlign: "center" },
   grid: { width: 264, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 14 },
   key: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center" },
   keyOn: { backgroundColor: colors.white },

@@ -64,7 +64,7 @@ export default function AppLock() {
       if (pin !== first.current) {
         first.current = "";
         setPhase("enter");
-        setError("Those PINs don't match. Start again.");
+        setError("Those don't match. Once more.");
         setResetKey((value) => value + 1);
         return;
       }
@@ -75,7 +75,7 @@ export default function AppLock() {
     }
     const ok = await pinMatches(pin, pinSalt, pinHash);
     if (!ok) {
-      setError("Wrong PIN.");
+      setError("That isn't the one.");
       setResetKey((value) => value + 1);
       return;
     }
