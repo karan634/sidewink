@@ -7,16 +7,18 @@ import { BackButton, Screen } from "../components/ui";
 import { useApp } from "../store";
 import { colors, font } from "../theme";
 
-const rows: { href: "/account" | "/notifications" | "/display" | "/privacy" | "/plus"; icon: keyof typeof Ionicons.glyphMap; title: string; detail: string }[] = [
+const rows: { href: "/account" | "/notifications" | "/display" | "/privacy" | "/app-lock" | "/plus"; icon: keyof typeof Ionicons.glyphMap; title: string; detail: string }[] = [
   { href: "/account", icon: "person-outline", title: "Account", detail: "Manage your account and sign-in." },
   { href: "/notifications", icon: "notifications-outline", title: "Notifications", detail: "Choose when and how to hear from them." },
   { href: "/display", icon: "image-outline", title: "Companion display", detail: "Choose when and how they look and appear." },
   { href: "/privacy", icon: "lock-closed-outline", title: "Privacy", detail: "Control your data and conversation." },
+  { href: "/app-lock", icon: "key-outline", title: "App lock", detail: "Face ID, fingerprint, or a 6-digit PIN." },
   { href: "/plus", icon: "sparkles-outline", title: "Sidewink Plus", detail: "Longer chats, pictures, and a daily call." },
 ];
 
 export default function Settings() {
   const name = useApp((state) => state.companionName);
+  const lockMethod = useApp((state) => state.lockMethod);
   const resetSetup = useApp((state) => state.resetSetup);
   const [confirming, setConfirming] = useState(false);
 
@@ -43,7 +45,11 @@ export default function Settings() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.rowTitle}>{row.title}</Text>
                 <Text style={styles.rowDetail}>
-                  {row.href === "/notifications" ? `Choose when and how to hear from ${name}.` : row.detail}
+                  {row.href === "/notifications"
+                    ? `Choose when and how to hear from ${name}.`
+                    : row.href === "/app-lock"
+                      ? lockDetail(lockMethod)
+                      : row.detail}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.faint} />
@@ -67,6 +73,13 @@ export default function Settings() {
       </ScrollView>
     </Screen>
   );
+}
+
+function lockDetail(method: "" | "face" | "finger" | "pin") {
+  if (method === "pin") return "On · 6-digit PIN.";
+  if (method === "face") return "On · Face ID.";
+  if (method === "finger") return "On · Fingerprint.";
+  return "Face ID, fingerprint, or a 6-digit PIN.";
 }
 
 const styles = StyleSheet.create({

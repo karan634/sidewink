@@ -22,6 +22,7 @@ import {
   type VoiceId,
 } from "./data";
 import { craftReply } from "./reply";
+import type { LockMethod } from "./lock";
 import { limits } from "./theme";
 
 export type ChatMessage = {
@@ -65,10 +66,14 @@ type Data = {
   notifications: boolean;
   display: DisplayMode;
   voiceId: VoiceId;
+  lockMethod: LockMethod;
+  pinHash: string;
+  pinSalt: string;
 };
 
 type Store = Data & {
   hydrated: boolean;
+  unlocked: boolean;
   signIn: (input: { userName?: string; email?: string; provider: Provider }) => void;
   saveAbout: (input: { userName: string; age: number; gender: UserGender }) => void;
   draftAbout: (input: { userName: string; age: number | null; gender: UserGender | "" }) => void;
@@ -101,6 +106,10 @@ type Store = Data & {
   clearMemories: () => void;
   resetSetup: () => void;
   ensureDay: () => void;
+  enableLock: (method: Exclude<LockMethod, "">, secret?: { hash: string; salt: string }) => void;
+  disableLock: () => void;
+  unlock: () => void;
+  lockNow: () => void;
 };
 
 const initial: Data = {
@@ -132,6 +141,9 @@ const initial: Data = {
   notifications: true,
   display: "full",
   voiceId: "clear",
+  lockMethod: "",
+  pinHash: "",
+  pinSalt: "",
 };
 
 function opener(data: Data): ChatMessage {
@@ -166,6 +178,7 @@ export const useApp = create<Store>()(
     (set, get) => ({
       ...initial,
       hydrated: false,
+      unlocked: true,
 
       signIn: ({ userName, email, provider }) => {
         const name = userName?.trim().slice(0, 24) ?? "";
@@ -388,7 +401,23 @@ export const useApp = create<Store>()(
 
       clearMemories: () => set({ memories: [], interests: [] }),
 
-      resetSetup: () => set({ ...initial, dayKey: todayKey() }),
+      resetSetup: () => set({ ...initial, dayKey: todayKey(), unlocked: true }),
+
+      enableLock: (method, secret) =>
+        set({
+          lockMethod: method,
+          pinHash: method === "pin" ? secret?.hash ?? "" : "",
+          pinSalt: method === "pin" ? secret?.salt ?? "" : "",
+          unlocked: true,
+        }),
+
+      disableLock: () => set({ lockMethod: "", pinHash: "", pinSalt: "", unlocked: true }),
+
+      unlock: () => set({ unlocked: true }),
+
+      lockNow: () => {
+        if (get().lockMethod) set({ unlocked: false });
+      },
 
       ensureDay: () => {
         const current = get();
@@ -435,16 +464,19 @@ export const useApp = create<Store>()(
         notifications: state.notifications,
         display: state.display,
         voiceId: state.voiceId,
+        lockMethod: state.lockMethod,
+        pinHash: state.pinHash,
+        pinSalt: state.pinSalt,
       }),
-      onRehydrateStorage: () => () => {
-        useApp.setState({ hydrated: true });
+      onRehydrateStorage: () => (state) => {
+        useApp.setState({ hydrated: true, unlocked: !state?.lockMethod });
       },
     },
   ),
 );
 
 if (useApp.persist.hasHydrated()) {
-  useApp.setState({ hydrated: true });
+  useApp.setState({ hydrated: true, unlocked: !useApp.getState().lockMethod });
 }
 
 function firstName(value: string) {

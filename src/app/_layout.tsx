@@ -12,10 +12,11 @@ import { Image } from "expo-image";
 import { router, Stack, useGlobalSearchParams, useSegments } from "expo-router";
 import { useFonts } from "expo-font";
 import { useEffect } from "react";
-import { Platform, View } from "react-native";
+import { AppState, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { LockGate } from "../components/LockGate";
 import { setupHref } from "../data";
 import { colors } from "../theme";
 import { useApp } from "../store";
@@ -33,6 +34,7 @@ const APP = new Set([
   "notifications",
   "display",
   "privacy",
+  "app-lock",
 ]);
 
 const ONBOARD = new Set(["interests", "companion", "outfit", "name", "vibe"]);
@@ -47,6 +49,8 @@ export default function RootLayout() {
     Manrope_700Bold,
   });
   const hydrated = useApp((state) => state.hydrated);
+  const lockMethod = useApp((state) => state.lockMethod);
+  const unlocked = useApp((state) => state.unlocked);
   const signedIn = useApp((state) => state.signedIn);
   const onboarded = useApp((state) => state.onboarded);
   const setupStep = useApp((state) => state.setupStep);
@@ -66,6 +70,13 @@ export default function RootLayout() {
   }, [hydrated, ensureDay]);
 
   useEffect(() => {
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next === "background") useApp.getState().lockNow();
+    });
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
     if (!hydrated || !ready) return;
     const top = segments[0] ?? "";
     if (!top || top === "index") return;
@@ -83,7 +94,7 @@ export default function RootLayout() {
     }
   }, [hydrated, ready, signedIn, onboarded, setupStep, segments, params.edit]);
 
-  if (!ready) {
+  if (!ready || !hydrated) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.washTop, alignItems: "center", justifyContent: "center" }}>
         <Image
@@ -100,6 +111,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }} />
+        {lockMethod && !unlocked ? <LockGate /> : null}
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
