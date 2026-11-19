@@ -163,8 +163,11 @@ async function consumeCode(userId: string, purpose: "verify" | "reset", code: st
 }
 
 async function deliverCode(email: string, code: string, purpose: "verify" | "reset") {
-  const subject = purpose === "verify" ? "Your Sidewink code" : "Reset your Sidewink password";
-  const text = `Your Sidewink code is ${code}. It expires in 15 minutes.`;
+  const subject = purpose === "verify" ? "Your Sidewink confirmation code" : "Reset your Sidewink password";
+  const text =
+    purpose === "verify"
+      ? `Your 6-digit confirmation code is ${code}. Enter it in Sidewink to confirm this email. It expires in 15 minutes.`
+      : `Your 6-digit Sidewink code is ${code}. It expires in 15 minutes.`;
   if (mailConfigured()) {
     try {
       await sendSpacemail({ to: email, subject, text });

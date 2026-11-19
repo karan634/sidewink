@@ -39,7 +39,7 @@ export default function CreateAccount() {
         <BackButton onPress={() => router.replace("/welcome")} />
         <Image source={require("../../assets/wordmark-navy.webp")} style={styles.brand} contentFit="contain" accessibilityLabel="Sidewink" />
         <Text style={styles.title}>Create account</Text>
-        <Text style={styles.sub}>Email and a password. We'll send a code to confirm it's yours.</Text>
+        <Text style={styles.sub}>Email and a password. We'll send a 6-digit confirmation code to this address.</Text>
         <Text style={styles.label}>Email</Text>
         <Field
           value={email}
