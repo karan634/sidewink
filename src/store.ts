@@ -21,7 +21,9 @@ import {
   type Vibe,
   type VoiceId,
 } from "./data";
-import { craftReply } from "./reply";
+import { askModel } from "./ask-model";
+import { buildChatRequest, cleanModelText, rememberPair, type TrainingPair } from "./model";
+import { craftReply, scriptedReply } from "./reply";
 import type { LockMethod } from "./lock";
 import { limits } from "./theme";
 
@@ -69,6 +71,10 @@ type Data = {
   lockMethod: LockMethod;
   pinHash: string;
   pinSalt: string;
+  trainConsent: boolean;
+  trainingPairs: TrainingPair[];
+  tokensIn: number;
+  tokensOut: number;
 };
 
 type Store = Data & {
@@ -110,6 +116,10 @@ type Store = Data & {
   disableLock: () => void;
   unlock: () => void;
   lockNow: () => void;
+  replyPending: boolean;
+  replyEpoch: number;
+  setTrainConsent: (on: boolean) => void;
+  clearTrainingPairs: () => void;
 };
 
 const initial: Data = {
@@ -144,6 +154,10 @@ const initial: Data = {
   lockMethod: "",
   pinHash: "",
   pinSalt: "",
+  trainConsent: false,
+  trainingPairs: [],
+  tokensIn: 0,
+  tokensOut: 0,
 };
 
 function opener(data: Data): ChatMessage {
@@ -179,6 +193,8 @@ export const useApp = create<Store>()(
       ...initial,
       hydrated: false,
       unlocked: true,
+      replyPending: false,
+      replyEpoch: 0,
 
       signIn: ({ userName, email, provider }) => {
         const name = userName?.trim().slice(0, 24) ?? "";
@@ -282,10 +298,24 @@ export const useApp = create<Store>()(
 
       sendMessage: (text) => {
         const trimmed = text.trim();
-        if (!trimmed) return { ok: false };
+        if (!trimmed || get().replyPending) return { ok: false };
         const current = rolled(get());
-        const reply = respond(current, trimmed, true);
-        set({ ...reply.patch, messages: holdCompanion(current, reply.patch.messages ?? []) });
+        const ctx = replyContext(current);
+        const scripted = scriptedReply(trimmed, ctx);
+        if (scripted) {
+          const reply = respond(current, trimmed, true, scripted);
+          set({ ...reply.patch, messages: holdCompanion(current, reply.patch.messages ?? []) });
+          return { ok: true };
+        }
+        const you: ChatMessage = { id: uid(), from: "you", text: trimmed, createdAt: Date.now() };
+        const epoch = get().replyEpoch;
+        set({
+          ...dayPatch(current),
+          messages: [...current.messages, you],
+          messagesToday: current.messagesToday + 1,
+          replyPending: true,
+        });
+        void completeOpen(epoch, { ...current, messages: [...current.messages, you] }, trimmed);
         return { ok: true };
       },
 
@@ -397,11 +427,16 @@ export const useApp = create<Store>()(
       setDisplay: (display) => set({ display }),
       setVoice: (id) => set({ voiceId: id }),
 
-      clearChat: () => set({ messages: [opener(get())] }),
+      clearChat: () => set({ messages: [opener(get())], replyPending: false, replyEpoch: get().replyEpoch + 1 }),
+
+      setTrainConsent: (on) => set(on ? { trainConsent: true } : { trainConsent: false, trainingPairs: [] }),
+
+      clearTrainingPairs: () => set({ trainingPairs: [] }),
 
       clearMemories: () => set({ memories: [], interests: [] }),
 
-      resetSetup: () => set({ ...initial, dayKey: todayKey(), unlocked: true }),
+      resetSetup: () =>
+        set({ ...initial, dayKey: todayKey(), unlocked: true, replyPending: false, replyEpoch: get().replyEpoch + 1 }),
 
       enableLock: (method, secret) =>
         set({
@@ -434,7 +469,11 @@ export const useApp = create<Store>()(
     }),
     {
       name: "sidewink",
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => ({
+        getItem: (name) => (typeof window === "undefined" ? null : AsyncStorage.getItem(name)),
+        setItem: (name, value) => (typeof window === "undefined" ? undefined : AsyncStorage.setItem(name, value)),
+        removeItem: (name) => (typeof window === "undefined" ? undefined : AsyncStorage.removeItem(name)),
+      })),
       partialize: (state) => ({
         signedIn: state.signedIn,
         onboarded: state.onboarded,
@@ -467,6 +506,10 @@ export const useApp = create<Store>()(
         lockMethod: state.lockMethod,
         pinHash: state.pinHash,
         pinSalt: state.pinSalt,
+        trainConsent: state.trainConsent,
+        trainingPairs: state.trainingPairs,
+        tokensIn: state.tokensIn,
+        tokensOut: state.tokensOut,
       }),
       onRehydrateStorage: () => (state) => {
         useApp.setState({ hydrated: true, unlocked: !state?.lockMethod });
@@ -547,24 +590,75 @@ function dayPatch(data: Data) {
   };
 }
 
-function respond(current: Data, text: string, countMessage: boolean) {
-  const capped = !current.plus && current.messagesToday >= limits.freeMessages;
-  const result = craftReply(text, {
+function replyContext(current: Data) {
+  return {
     name: current.companionName,
     userName: current.callName || current.userName,
     vibe: current.vibe,
     personality: current.personality,
     memories: current.memories,
     interests: current.interests,
-    capped,
+    capped: !current.plus && current.messagesToday >= limits.freeMessages,
     turn: current.messages.filter((item) => item.from === "you").length,
-  });
+  };
+}
 
+async function completeOpen(epoch: number, base: Data, text: string) {
+  const request = buildChatRequest({
+    name: base.companionName,
+    userName: base.callName || base.userName,
+    vibe: base.vibe,
+    personality: base.personality,
+    interests: base.interests,
+    memories: base.memories,
+    history: base.messages.slice(0, -1).map((item) => ({ from: item.from, text: item.text })),
+    message: text,
+  });
+  let model: { text: string; inputTokens: number; outputTokens: number } | null = null;
+  try {
+    model = await askModel(request);
+  } catch {
+    model = null;
+  }
+  const state = useApp.getState();
+  if (state.replyEpoch !== epoch) return;
+  const fallback = craftReply(text, { ...replyContext(base), capped: false });
+  const spoken = cleanModelText(model?.text ?? "") || fallback.text;
+  const reply = continueReply(state, { ...fallback, text: spoken });
+  const pair: TrainingPair = {
+    id: uid(),
+    companionId: base.companionId,
+    vibe: base.vibe,
+    personality: base.personality,
+    user: text,
+    reply: spoken,
+    createdAt: Date.now(),
+  };
+  useApp.setState({
+    ...reply.patch,
+    messages: holdCompanion(state, reply.patch.messages ?? []),
+    replyPending: false,
+    tokensIn: state.tokensIn + (model?.inputTokens ?? 0),
+    tokensOut: state.tokensOut + (model?.outputTokens ?? 0),
+    trainingPairs: state.trainConsent ? rememberPair(state.trainingPairs ?? [], pair) : state.trainingPairs,
+  });
+}
+
+function respond(current: Data, text: string, countMessage: boolean, result = craftReply(text, replyContext(current))) {
+  const you: ChatMessage = { id: uid(), from: "you", text, createdAt: Date.now() };
+  const next: Data = {
+    ...current,
+    messages: [...current.messages, you],
+    messagesToday: current.messagesToday + (countMessage ? 1 : 0),
+  };
+  return continueReply(next, result);
+}
+
+function continueReply(current: Data, result: { text: string; kept?: { group: MemoryGroup; text: string }; wantImage?: boolean; rename?: string }) {
   const memories = result.kept
     ? [...current.memories, { id: uid(), group: result.kept.group, text: result.kept.text, source: "chat" as const }]
     : current.memories;
 
-  const you: ChatMessage = { id: uid(), from: "you", text, createdAt: Date.now() };
   const them: ChatMessage = {
     id: uid(),
     from: "them",
@@ -572,7 +666,7 @@ function respond(current: Data, text: string, countMessage: boolean) {
     kept: result.kept?.text,
     createdAt: Date.now(),
   };
-  let messages = [...current.messages, you, them];
+  let messages = [...current.messages, them];
   let imagesToday = current.imagesToday;
 
   if (result.wantImage) {
@@ -610,7 +704,7 @@ function respond(current: Data, text: string, countMessage: boolean) {
     messages,
     memories,
     imagesToday,
-    messagesToday: current.messagesToday + (countMessage ? 1 : 0),
+    messagesToday: current.messagesToday,
     userName: result.rename ?? current.userName,
   };
 

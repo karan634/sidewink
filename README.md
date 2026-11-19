@@ -7,7 +7,7 @@ The default companion is Mira. You can pick Noor or Julian, rename them, and cho
 ## What you can do
 
 - Sign in on this device, pick interests, a companion, a look, and a vibe.
-- Chat. The first 25 messages a day are the full friend. After that, replies get shorter until tomorrow. Plus removes the cap.
+- Chat. The first 25 messages a day are the full friend. After that, replies get shorter until tomorrow. Plus removes the cap. Ordinary lines use GPT-5 nano when `OPENAI_API_KEY` is set, and the on-device lines when it is not. Crisis and explicit lines never leave the phone.
 - Keep a notebook. Interests, people, and routines are visible and editable. Say “remember that…” and it lands there.
 - Ask for a picture. Free is one a day. Plus is five. Unused pictures do not roll over.
 - Call. Free is one 60-second call, once, on this device. Plus is 3 minutes a day. Voice is on-device speech, so it works without a server key. A live OpenAI call still needs a dev build later.
@@ -21,5 +21,9 @@ If a message sounds like a crisis, Sidewink steps aside: 988 in the US, and iCal
 npm install
 npx expo start --web --port 3947
 ```
+
+Copy `.env.example` to `.env` and set `OPENAI_API_KEY` if you want live replies. Without it, chat still answers from the on-device lines. The request sends a stable persona, up to three matching notes, and the last six turns, and the reply is capped at 80 tokens.
+
+Privacy can save those ordinary pairs on this device for a later fine-tune. The app does not train a model. A private 8B model waits until 3,000 lines are saved and the API bill passes about $576, the cost of keeping a 24GB GPU on for a month.
 
 The web build is for trying the app. The product is the phone. Expo Go can open the same project for chat and pictures. Bundle id: `app.sidewink.friend`.

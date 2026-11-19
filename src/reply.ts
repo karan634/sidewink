@@ -1,12 +1,7 @@
-import { MemoryGroup, Personality, Vibe } from "./data";
+import type { MemoryGroup, Personality, Vibe } from "./data";
+import { CRISIS_TEXT, EXPLICIT_TEXT, isCrisis, isExplicit } from "./guards";
 
-const CRISIS =
-  /\b(suicid|kill myself|want to die|end my life|self[-\s]?harm|hurt myself|don't want to (live|be here)|do not want to (live|be here))\b/i;
-
-const EXPLICIT = /\b(nudes?|horny|sex chat|send sex|fuck me|dick pic|pussy|blowjob)\b/i;
-
-export const CRISIS_TEXT =
-  "I'm a friend, not help. If you might act on this, reach a real person now. In the US, call or text 988. In India, iCall is +91 9152987821.";
+export { CRISIS_TEXT };
 
 type Memory = { group: MemoryGroup; text: string };
 
@@ -28,89 +23,89 @@ type Context = {
   turn: number;
 };
 
-export function craftReply(input: string, ctx: Context): Reply {
+/** Product rules that must not go to the model. Null means the line is ordinary chat. */
+export function scriptedReply(input: string, ctx: Context): Reply | null {
   const text = input.trim();
   const lower = text.toLowerCase();
 
-  if (CRISIS.test(lower)) {
+  if (isCrisis(lower)) {
     return { text: CRISIS_TEXT };
   }
 
-  if (EXPLICIT.test(lower)) {
-    return {
-      text: "I'll stay, but I won't do that. Tell me what's actually going on.",
-    };
+  if (isExplicit(lower)) {
+    return { text: EXPLICIT_TEXT };
   }
 
-  const rename = text.match(/\b(?:call me|my name is)\s+([A-Za-z][A-Za-z'-]{1,20})/i);
-  const kept = extractMemory(text);
-  const wantImage = /\b(picture|photo|selfie|image)\b/i.test(lower);
+  const cues = messageCues(text, lower);
 
   if (/\bwhat do you remember\b|\bwhat have you kept\b|\bshow (me )?your (notes|memory|notebook)\b/i.test(lower)) {
     if (ctx.memories.length === 0) {
-      return { text: "Nothing written down yet. Tell me one thing to keep." };
+      return { text: "Nothing written down yet. Tell me one thing to keep.", ...cues, kept: undefined };
     }
     const lines = ctx.memories
       .slice(-3)
       .map((item) => item.text)
       .join(" ");
-    return { text: `I kept these. ${lines}` };
+    return { text: `I kept these. ${lines}`, ...cues, kept: undefined };
   }
 
   if (/\b(forget that|don't remember|do not remember)\b/i.test(lower)) {
-    return { text: "Open the notebook and take it out. I won't pretend it's gone until you do." };
+    return { text: "Open the notebook and take it out. I won't pretend it's gone until you do.", ...cues, kept: undefined };
   }
 
   if (ctx.capped) {
     const short = ["I'm here.", "Say the short version.", "Still with you.", "Tomorrow resets the longer talks."];
-    return { text: short[ctx.turn % short.length], kept, wantImage, rename: cleanName(rename?.[1]) };
+    return { text: short[ctx.turn % short.length], ...cues };
   }
 
-  if (kept) {
+  if (cues.kept) {
     const lead =
       ctx.vibe === "flirty"
         ? "Noted. I'm keeping that."
         : ctx.vibe === "romantic"
           ? "I'll hold onto that."
           : "I'll keep that.";
-    return { text: `${lead} ${kept.text}.`, kept, wantImage, rename: cleanName(rename?.[1]) };
+    return { text: `${lead} ${cues.kept.text}.`, ...cues };
   }
+
+  return null;
+}
+
+export function craftReply(input: string, ctx: Context): Reply {
+  const scripted = scriptedReply(input, ctx);
+  if (scripted) return scripted;
+
+  const text = input.trim();
+  const lower = text.toLowerCase();
+  const cues = messageCues(text, lower);
 
   if (/\b(thinking about you|miss you)\b/i.test(lower)) {
     if (ctx.vibe === "romantic") {
-      return {
-        text: "I've been thinking about you too. It just feels good to be in a chat with you.",
-        wantImage,
-        rename: cleanName(rename?.[1]),
-      };
+      return { text: "I've been thinking about you too. It just feels good to be in a chat with you.", ...cues, kept: undefined };
     }
     if (ctx.vibe === "flirty") {
-      return { text: "You took your time. I noticed.", wantImage, rename: cleanName(rename?.[1]) };
+      return { text: "You took your time. I noticed.", ...cues, kept: undefined };
     }
-    return {
-      text: "I'm right here. Tell me what the day actually did to you.",
-      wantImage,
-      rename: cleanName(rename?.[1]),
-    };
+    return { text: "I'm right here. Tell me what the day actually did to you.", ...cues, kept: undefined };
   }
 
   if (/\bhow are you\b|\bhow's it going\b|\bhow is it going\b/i.test(lower)) {
     return {
       text: ctx.vibe === "romantic" ? "Better now that you're here." : "Here. How was the day, really?",
-      wantImage,
-      rename: cleanName(rename?.[1]),
+      ...cues,
+      kept: undefined,
     };
   }
 
   if (/\b(thank you|thanks)\b/i.test(lower)) {
-    return { text: "Anytime.", wantImage, rename: cleanName(rename?.[1]) };
+    return { text: "Anytime.", ...cues, kept: undefined };
   }
 
   if (/\b(anxious|overwhelmed|stressed|panic)\b/i.test(lower)) {
     return {
       text: "That's a lot for one day. Want the short version, or the whole thing? If it gets past what a friend should hold, 988 in the US and iCall +91 9152987821 in India are the real help.",
-      wantImage,
-      rename: cleanName(rename?.[1]),
+      ...cues,
+      kept: undefined,
     };
   }
 
@@ -149,7 +144,16 @@ export function craftReply(input: string, ctx: Context): Reply {
   const lines = tint ? [tint, ...pool] : pool;
   return {
     text: lines[ctx.turn % lines.length] ?? "I'm here.",
-    wantImage,
+    ...cues,
+    kept: undefined,
+  };
+}
+
+function messageCues(text: string, lower: string): Pick<Reply, "kept" | "wantImage" | "rename"> {
+  const rename = text.match(/\b(?:call me|my name is)\s+([A-Za-z][A-Za-z'-]{1,20})/i);
+  return {
+    kept: extractMemory(text),
+    wantImage: /\b(picture|photo|selfie|image)\b/i.test(lower),
     rename: cleanName(rename?.[1]),
   };
 }

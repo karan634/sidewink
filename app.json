@@ -23,10 +23,16 @@
     },
     "web": {
       "favicon": "./assets/icons/favicon-light.ico",
-      "bundler": "metro"
+      "bundler": "metro",
+      "output": "server"
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "apiRoutes": true
+        }
+      ],
       "expo-status-bar",
       "expo-font",
       "expo-image",

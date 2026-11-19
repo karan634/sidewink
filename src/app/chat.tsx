@@ -29,6 +29,7 @@ export default function Chat() {
   const plus = useApp((state) => state.plus);
   const messagesToday = useApp((state) => state.messagesToday);
   const sendMessage = useApp((state) => state.sendMessage);
+  const replyPending = useApp((state) => state.replyPending);
   const sendVoice = useApp((state) => state.sendVoice);
   const sendPicture = useApp((state) => state.sendPicture);
   const [text, setText] = useState("");
@@ -63,13 +64,13 @@ export default function Chat() {
         return `linear-gradient(to right, transparent ${pct(left)}, #000 ${pct(left + inset)}, #000 ${pct(right - inset)}, transparent ${pct(right)})`;
       })();
   const capped = !plus && messagesToday >= limits.freeMessages;
-  const canSend = text.trim().length > 0;
+  const canSend = text.trim().length > 0 && !replyPending;
   const visible = messages.filter((message) => !message.readyAt || message.readyAt <= now);
   const typingAt = messages.reduce((soon, message) => {
     if (!message.readyAt || message.readyAt <= now) return soon;
     return soon === 0 || message.readyAt < soon ? message.readyAt : soon;
   }, 0);
-  const typing = typingAt > 0;
+  const typing = typingAt > 0 || replyPending;
 
   useEffect(() => {
     if (!typingAt) return;
@@ -143,8 +144,7 @@ export default function Chat() {
   function send() {
     if (!canSend) return;
     const value = text;
-    setText("");
-    sendMessage(value);
+    if (sendMessage(value).ok) setText("");
   }
 
   return (
