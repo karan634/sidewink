@@ -210,7 +210,7 @@ export default function Chat() {
                       setProgress(0);
                       setPlayingId(playing ? null : message.id);
                     }}
-                    style={styles.voice}
+                    style={[styles.voice, { width: voiceWidth(message.voice.seconds) }]}
                   >
                     <View style={styles.play}>
                       <Ionicons
@@ -414,7 +414,6 @@ const styles = StyleSheet.create({
   },
   voiceWrap: { alignItems: "flex-end", maxWidth: "86%" },
   voice: {
-    width: 276,
     height: 52,
     borderRadius: 26,
     backgroundColor: colors.navy,
@@ -552,6 +551,11 @@ function clock(seconds: number) {
   return `${minutes}:${remain.toString().padStart(2, "0")}`;
 }
 
+function voiceWidth(seconds: number) {
+  const span = Math.min(60, Math.max(1, seconds));
+  return Math.round(168 + ((276 - 168) * (span - 1)) / 59);
+}
+
 function Waveform({
   bars,
   color,
@@ -566,11 +570,10 @@ function Waveform({
   progress?: number;
 }) {
   const [track, setTrack] = useState(0);
-  const liveCount = track > 0 ? Math.max(16, Math.floor((track + 2) / 4)) : 24;
-  const count = live ? liveCount : (bars?.length ?? 28);
-  const values =
-    bars ??
-    Array.from({ length: count }, (_, index) => 0.25 + Math.abs(Math.sin(index * 0.85 + tick * 6)) * 0.75);
+  const count = track > 0 ? Math.max(live ? 16 : 8, Math.floor((track + 2) / 4)) : live ? 24 : bars?.length ?? 28;
+  const values = bars
+    ? sampleBars(bars, count)
+    : Array.from({ length: count }, (_, index) => 0.25 + Math.abs(Math.sin(index * 0.85 + tick * 6)) * 0.75);
   return (
     <View
       style={styles.wave}
@@ -596,4 +599,15 @@ function Waveform({
       })}
     </View>
   );
+}
+
+function sampleBars(source: number[], count: number) {
+  if (count <= 1 || source.length === count) return source.slice(0, Math.max(count, 1));
+  return Array.from({ length: count }, (_, index) => {
+    const at = (index / (count - 1)) * (source.length - 1);
+    const left = Math.floor(at);
+    const right = Math.min(source.length - 1, left + 1);
+    const mix = at - left;
+    return source[left] * (1 - mix) + source[right] * mix;
+  });
 }
