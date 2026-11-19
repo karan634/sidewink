@@ -5,14 +5,12 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { Button, Field, Screen } from "../components/ui";
+import { Button, Screen } from "../components/ui";
 import { callOpener } from "../reply";
 import { speakLine, stopSpeaking } from "../speech";
 import { useApp } from "../store";
 import { outfitOf } from "../data";
 import { colors, font, limits } from "../theme";
-
-type Line = { from: "them" | "you"; text: string };
 
 export default function Call() {
   const name = useApp((state) => state.companionName);
@@ -23,7 +21,6 @@ export default function Call() {
   const callSecondsToday = useApp((state) => state.callSecondsToday);
   const voiceId = useApp((state) => state.voiceId);
   const memories = useApp((state) => state.memories);
-  const addExchange = useApp((state) => state.addExchange);
   const recordCall = useApp((state) => state.recordCall);
   const portrait = outfitOf(companionId, outfitId).image;
 
@@ -34,8 +31,6 @@ export default function Call() {
       : limits.freeCallSeconds;
   const blocked = allowance <= 0;
 
-  const [lines, setLines] = useState<Line[]>([]);
-  const [draft, setDraft] = useState("");
   const [elapsed, setElapsed] = useState(0);
   const [ended, setEnded] = useState(blocked);
   const [muted, setMuted] = useState(false);
@@ -52,7 +47,6 @@ export default function Call() {
     if (blocked) return;
     const memory = memories[memories.length - 1]?.text;
     const opener = callOpener(name, memory);
-    setLines([{ from: "them", text: opener }]);
     speakLine(opener, voiceId);
     const timer = setInterval(() => {
       elapsedRef.current += 1;
@@ -90,17 +84,6 @@ export default function Call() {
     stopSpeaking();
   }
 
-  function say() {
-    const value = draft.trim();
-    if (!value || muted || ended) return;
-    setDraft("");
-    const reply = addExchange(value);
-    setLines((current) => [...current, { from: "you", text: value }, { from: "them", text: reply }]);
-    if (speakerRef.current) speakLine(reply, voiceId);
-  }
-
-  const last = lines[lines.length - 1];
-
   return (
     <Screen
       wash={false}
@@ -132,7 +115,7 @@ export default function Call() {
             {clock(elapsed)} of {clock(allowance || (plus ? limits.plusCallSeconds : limits.freeCallSeconds))}
           </Text>
         </View>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, !blocked && styles.sheetLive]}>
           {blocked ? (
             <View>
               <Text style={styles.blockTitle}>{plus ? "Today's 3 minutes are used." : "That first minute was the free one."}</Text>
@@ -145,31 +128,12 @@ export default function Call() {
             </View>
           ) : (
             <>
-              {last ? (
-                <View style={styles.transcript}>
-                  <Text style={styles.who}>{last.from === "you" ? "You" : name}</Text>
-                  <Text style={styles.said}>{last.text}</Text>
-                </View>
-              ) : null}
               <View style={styles.wave}>
                 {[10, 18, 28, 16, 24, 12, 20].map((height, index) => (
                   <View key={index} style={[styles.bar, { height }]} />
                 ))}
               </View>
-              {!ended ? (
-                <View style={styles.sayRow}>
-                  <Field
-                    value={draft}
-                    onChangeText={setDraft}
-                    placeholder={muted ? "Mic is off" : "Say something"}
-                    editable={!muted}
-                    onSubmitEditing={say}
-                    style={styles.say}
-                  />
-                </View>
-              ) : (
-                <Button tone="light" label="Back to chat" onPress={() => router.back()} />
-              )}
+              {ended ? <Button tone="light" label="Back to chat" onPress={() => router.back()} /> : null}
               <View style={styles.controls}>
                 <Round icon={muted ? "mic-off" : "mic"} label="Mute" onPress={() => setMuted((value) => !value)} />
                 <Pressable accessibilityLabel="End" onPress={finish} style={styles.end}>
@@ -218,13 +182,9 @@ const styles = StyleSheet.create({
   interrupt: { fontFamily: font.sans, fontSize: 14, color: "rgba(255,255,255,0.8)" },
   clock: { fontFamily: font.sansMedium, fontSize: 13, color: "rgba(255,255,255,0.75)" },
   sheet: { paddingHorizontal: 18, paddingBottom: 12, gap: 14 },
-  transcript: { backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 18, padding: 14 },
-  who: { fontFamily: font.sansSemi, fontSize: 12, color: "rgba(255,255,255,0.7)", marginBottom: 4 },
-  said: { fontFamily: font.sans, fontSize: 15, lineHeight: 21, color: colors.white },
+  sheetLive: { paddingBottom: 64, gap: 28 },
   wave: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 4, height: 30 },
   bar: { width: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.85)" },
-  sayRow: {},
-  say: { backgroundColor: "rgba(255,255,255,0.92)" },
   controls: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingHorizontal: 12 },
   roundWrap: { alignItems: "center", width: 72, gap: 6 },
   round: {
