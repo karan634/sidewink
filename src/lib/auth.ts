@@ -1,6 +1,7 @@
 import { appendFile, mkdir } from "node:fs/promises";
 
 import { sql } from "./db";
+import { mailConfigured, sendSpacemail } from "./mail";
 
 const SESSION_DAYS = 30;
 const CODE_MINUTES = 15;
@@ -162,20 +163,16 @@ async function consumeCode(userId: string, purpose: "verify" | "reset", code: st
 }
 
 async function deliverCode(email: string, code: string, purpose: "verify" | "reset") {
-  const key = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.AUTH_FROM_EMAIL?.trim();
-  if (key && from) {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from,
-        to: email,
-        subject: purpose === "verify" ? "Your Sidewink code" : "Reset your Sidewink password",
-        text: `Your Sidewink code is ${code}. It expires in 15 minutes.`,
-      }),
-    });
-    if (response.ok) return true;
+  const subject = purpose === "verify" ? "Your Sidewink code" : "Reset your Sidewink password";
+  const text = `Your Sidewink code is ${code}. It expires in 15 minutes.`;
+  if (mailConfigured()) {
+    try {
+      await sendSpacemail({ to: email, subject, text });
+      return true;
+    } catch (error) {
+      console.error("spacemail", error instanceof Error ? error.message : "send failed");
+      return false;
+    }
   }
   await mkdir(".data", { recursive: true });
   await appendFile(".data/outbox.log", `${JSON.stringify({ email, code, purpose, at: new Date().toISOString() })}\n`);

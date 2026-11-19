@@ -12,7 +12,7 @@ export default function Verify() {
   const email = typeof params.email === "string" ? params.email : "";
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
-  const [note, setNote] = useState(params.delivered === "0" ? "Email delivery isn't configured yet, so the code may not arrive." : "");
+  const [note, setNote] = useState(params.delivered === "0" ? "The code could not be emailed. You can resend it." : "");
   const [busy, setBusy] = useState(false);
 
   async function submit() {
@@ -38,7 +38,7 @@ export default function Verify() {
     setBusy(true);
     const result = await authRequest("/api/auth/verify", { email, resend: true });
     setBusy(false);
-    setNote(result.delivered ? `Sent another code to ${email}.` : "Email delivery isn't configured yet, so the code may not arrive.");
+    setNote(result.delivered ? `Sent another code to ${email}.` : "The code could not be emailed. You can resend it.");
   }
 
   return (

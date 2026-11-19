@@ -33,7 +33,7 @@ export default function Reset() {
       return;
     }
     setSent(true);
-    setNote(result.delivered ? `If an account exists, a code is on its way to ${email.trim().toLowerCase()}.` : "If an account exists, a code was created. Email delivery isn't configured yet, so it may not arrive.");
+    setNote(result.delivered ? `If an account exists, a code is on its way to ${email.trim().toLowerCase()}.` : "If an account exists, a code was created, but it could not be emailed.");
   }
 
   async function confirm() {

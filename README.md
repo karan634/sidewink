@@ -24,7 +24,7 @@ npx expo start --web --port 3947
 
 Copy `.env.example` to `.env` and set `OPENAI_API_KEY` if you want live replies. Without it, chat still answers from the on-device lines. The request sends a stable persona, up to three matching notes, and the last six turns, and the reply is capped at 80 tokens.
 
-Accounts are email and password. A 6-digit code confirms the address and resets a password. Set `RESEND_API_KEY` and `AUTH_FROM_EMAIL` so those codes are emailed. Until then, the app still creates the code but cannot deliver it. Apple and Google stay hidden until a real sign-in client is connected. Each account's companion, chat, and notebook are stored separately on the device. With `DATABASE_URL`, accounts live in Postgres. Without it, they live in `.data/pglite`.
+Accounts are email and password. A 6-digit code confirms the address and resets a password. Codes are sent through Spacemail SMTP at `mail.spacemail.com` on port 465 with SSL. `AUTH_FROM_EMAIL` is the full mailbox address, and it is also the SMTP username. `SPACEMAIL_PASSWORD` is that mailbox's password. Until both are set, the app still creates the code but cannot email it. Apple and Google stay hidden until a real sign-in client is connected. Each account's companion, chat, and notebook are stored separately on the device. With `DATABASE_URL`, accounts live in Postgres. Without it, they live in `.data/pglite`.
 
 Privacy can save those ordinary pairs on this device for a later fine-tune. The app does not train a model. A private 8B model waits until 3,000 lines are saved and the API bill passes about $576, the cost of keeping a 24GB GPU on for a month.
 
