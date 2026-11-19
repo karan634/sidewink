@@ -565,12 +565,20 @@ function Waveform({
   tick?: number;
   progress?: number;
 }) {
-  const count = live ? 24 : (bars?.length ?? 28);
+  const [track, setTrack] = useState(0);
+  const liveCount = track > 0 ? Math.max(16, Math.floor((track + 2) / 4)) : 24;
+  const count = live ? liveCount : (bars?.length ?? 28);
   const values =
     bars ??
     Array.from({ length: count }, (_, index) => 0.25 + Math.abs(Math.sin(index * 0.85 + tick * 6)) * 0.75);
   return (
-    <View style={styles.wave}>
+    <View
+      style={styles.wave}
+      onLayout={(event) => {
+        const next = Math.round(event.nativeEvent.layout.width);
+        setTrack((current) => (Math.abs(current - next) < 2 ? current : next));
+      }}
+    >
       {values.map((value, index) => {
         const heard = !live && index / values.length < progress;
         return (
