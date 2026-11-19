@@ -54,9 +54,7 @@ export function PinPad({
   return (
     <View style={styles.wrap}>
       <Text style={styles.title}>{title}</Text>
-      <Text style={styles.sub} accessibilityLiveRegion="polite">
-        {shown || subtitle}
-      </Text>
+      <Text style={styles.sub}>{subtitle}</Text>
       <Animated.View
         style={[styles.dots, { transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-7, 7] }) }] }]}
         accessibilityLabel={`${digits.length} of 6 digits`}
@@ -65,6 +63,13 @@ export function PinPad({
           <View key={index} style={[styles.dot, index < digits.length && styles.dotOn]} />
         ))}
       </Animated.View>
+      <View style={styles.pillSlot}>
+        {shown ? (
+          <View style={styles.pill} accessibilityLiveRegion="polite">
+            <Text style={styles.pillText}>{shown}</Text>
+          </View>
+        ) : null}
+      </View>
       <View style={styles.grid}>
         {keys.map((key) =>
           key === "" ? (
@@ -94,7 +99,10 @@ const styles = StyleSheet.create({
   wrap: { alignItems: "center" },
   title: { fontFamily: font.serif, fontSize: 32, lineHeight: 36, color: colors.navy, textAlign: "center" },
   sub: { fontFamily: font.sans, fontSize: 15, lineHeight: 21, color: colors.muted, textAlign: "center", marginTop: 8 },
-  dots: { flexDirection: "row", gap: 12, marginTop: 22, marginBottom: 28 },
+  dots: { flexDirection: "row", gap: 12, marginTop: 22 },
+  pillSlot: { height: 32, marginTop: 16, marginBottom: 18, alignItems: "center", justifyContent: "center" },
+  pill: { height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: colors.red, alignItems: "center", justifyContent: "center" },
+  pillText: { fontFamily: font.sansSemi, fontSize: 13, color: colors.white },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: colors.navy },
   dotOn: { backgroundColor: colors.navy },
   grid: { width: 264, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 14 },

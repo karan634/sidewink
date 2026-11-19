@@ -37,7 +37,7 @@ export function LockGate() {
       unlock();
       return;
     }
-    setError("That isn't the one.");
+    setError("Wrong PIN");
     setResetKey((value) => value + 1);
   }
 
