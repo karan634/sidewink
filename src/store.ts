@@ -21,8 +21,7 @@ import {
   type Vibe,
   type VoiceId,
 } from "./data";
-import { askModel } from "./ask-model";
-import { buildChatRequest, cleanModelText, rememberPair, type TrainingPair } from "./model";
+import { rememberPair, type TrainingPair } from "./model";
 import { craftReply, scriptedReply } from "./reply";
 import { getActiveUserId, setActiveUserId } from "./session";
 import type { LockMethod } from "./lock";
@@ -621,43 +620,24 @@ function replyContext(current: Data) {
   };
 }
 
-async function completeOpen(epoch: number, base: Data, text: string) {
-  const request = buildChatRequest({
-    name: base.companionName,
-    userName: base.callName || base.userName,
-    vibe: base.vibe,
-    personality: base.personality,
-    interests: base.interests,
-    memories: base.memories,
-    history: base.messages.slice(0, -1).map((item) => ({ from: item.from, text: item.text })),
-    message: text,
-  });
-  let model: { text: string; inputTokens: number; outputTokens: number } | null = null;
-  try {
-    model = await askModel(request);
-  } catch {
-    model = null;
-  }
+function completeOpen(epoch: number, base: Data, text: string) {
   const state = useApp.getState();
   if (state.replyEpoch !== epoch || state.userId !== base.userId) return;
   const fallback = craftReply(text, { ...replyContext(base), capped: false });
-  const spoken = cleanModelText(model?.text ?? "") || fallback.text;
-  const reply = continueReply(state, { ...fallback, text: spoken });
+  const reply = continueReply(state, fallback);
   const pair: TrainingPair = {
     id: uid(),
     companionId: base.companionId,
     vibe: base.vibe,
     personality: base.personality,
     user: text,
-    reply: spoken,
+    reply: fallback.text,
     createdAt: Date.now(),
   };
   useApp.setState({
     ...reply.patch,
     messages: holdCompanion(state, reply.patch.messages ?? []),
     replyPending: false,
-    tokensIn: state.tokensIn + (model?.inputTokens ?? 0),
-    tokensOut: state.tokensOut + (model?.outputTokens ?? 0),
     trainingPairs: state.trainConsent ? rememberPair(state.trainingPairs ?? [], pair) : state.trainingPairs,
   });
 }

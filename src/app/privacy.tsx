@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { BackButton, Button, Screen, TextLink } from "../components/ui";
-import { decideFinetune, GPU_MONTH_USD, MODEL_ID } from "../model";
 import { CRISIS_TEXT } from "../reply";
 import { useApp } from "../store";
 import { colors, font } from "../theme";
@@ -14,19 +13,14 @@ export default function Privacy() {
   const trainConsent = useApp((state) => state.trainConsent);
   const setTrainConsent = useApp((state) => state.setTrainConsent);
   const pairs = useApp((state) => state.trainingPairs.length);
-  const tokensIn = useApp((state) => state.tokensIn);
-  const tokensOut = useApp((state) => state.tokensOut);
   const [note, setNote] = useState("");
-  const decision = decideFinetune({ tokensIn, tokensOut, pairs });
 
   return (
     <Screen>
       <View style={styles.page}>
         <BackButton />
         <Text style={styles.title}>Privacy</Text>
-        <Text style={styles.sub}>
-          The notebook stays on this device. An ordinary line can go to {MODEL_ID} for the reply. Crisis lines stay here.
-        </Text>
+        <Text style={styles.sub}>The notebook and the conversation stay on this device. Crisis lines stay here too.</Text>
         <View style={styles.card}>
           <Text style={styles.cardTitle}>If someone is in crisis</Text>
           <Text style={styles.cardBody}>{CRISIS_TEXT}</Text>
@@ -48,8 +42,6 @@ export default function Privacy() {
             <View style={[styles.knob, trainConsent && styles.knobOn]} />
           </Pressable>
         </View>
-        <Text style={styles.status}>{decision.reason}</Text>
-        <Text style={styles.status}>A private model waits until saved lines and the API bill both pass a GPU month, about ${GPU_MONTH_USD}.</Text>
         <Button
           label="Clear conversation"
           onPress={() => {
@@ -95,7 +87,6 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontFamily: font.sansSemi, fontSize: 16, color: colors.navy, marginBottom: 6 },
   cardBody: { fontFamily: font.sans, fontSize: 14, lineHeight: 20, color: colors.muted },
-  status: { fontFamily: font.sans, fontSize: 13, lineHeight: 18, color: colors.muted, marginBottom: 8 },
   switch: { width: 48, height: 28, borderRadius: 14, backgroundColor: "#D5DDEA", padding: 3 },
   switchOn: { backgroundColor: colors.navy },
   knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.white },
