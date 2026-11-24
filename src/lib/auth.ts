@@ -1,5 +1,3 @@
-import { appendFile, mkdir } from "node:fs/promises";
-
 import { sql } from "./db";
 import { mailConfigured, sendSpacemail } from "./mail";
 
@@ -50,14 +48,13 @@ export async function userFromRequest(request: Request): Promise<PublicUser | nu
 }
 
 export async function createAccount(email: string, password: string) {
-  const existing = await findUser(email);
-  if (existing?.email_verified) return { error: "That email already has an account. Sign in." as const };
-  const passwordHash = await hashPassword(password);
-  const id = existing?.id ?? crypto.randomUUID();
-  if (existing) {
-    await sql("update users set password_hash = $2 where id = $1", [id, passwordHash]);
-  } else {
-    await sql("insert into users (id, email, password_hash) values ($1, $2, $3)", [id, email, passwordHash]);
+  if (await findUser(email)) return { error: "That email already has an account. Sign in." as const };
+  const id = crypto.randomUUID();
+  try {
+    await sql("insert into users (id, email, password_hash) values ($1, $2, $3)", [id, email, await hashPassword(password)]);
+  } catch (error) {
+    if (isUnique(error)) return { error: "That email already has an account. Sign in." as const };
+    throw error;
   }
   const delivered = await issueCode(id, email, "verify");
   return { email, delivered };
@@ -168,18 +165,14 @@ async function deliverCode(email: string, code: string, purpose: "verify" | "res
     purpose === "verify"
       ? `Your 6-digit confirmation code is ${code}. Enter it in Sidewink to confirm this email. It expires in 15 minutes.`
       : `Your 6-digit Sidewink code is ${code}. It expires in 15 minutes.`;
-  if (mailConfigured()) {
-    try {
-      await sendSpacemail({ to: email, subject, text });
-      return true;
-    } catch (error) {
-      console.error("spacemail", error instanceof Error ? error.message : "send failed");
-      return false;
-    }
+  if (!mailConfigured()) return false;
+  try {
+    await sendSpacemail({ to: email, subject, text });
+    return true;
+  } catch (error) {
+    console.error("spacemail", error instanceof Error ? error.message : "send failed");
+    return false;
   }
-  await mkdir(".data", { recursive: true });
-  await appendFile(".data/outbox.log", `${JSON.stringify({ email, code, purpose, at: new Date().toISOString() })}\n`);
-  return false;
 }
 
 async function hashPassword(password: string) {
@@ -214,6 +207,13 @@ function fromHex(value: string) {
   const bytes = new Uint8Array(value.length / 2);
   for (let i = 0; i < bytes.length; i += 1) bytes[i] = Number.parseInt(value.slice(i * 2, i * 2 + 2), 16);
   return bytes;
+}
+
+function isUnique(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  if ("code" in error && error.code === "23505") return true;
+  const message = error instanceof Error ? error.message : "";
+  return /duplicate key|unique constraint/i.test(message);
 }
 
 function same(a: string, b: string) {

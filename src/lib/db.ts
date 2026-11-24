@@ -24,6 +24,9 @@ export async function sql<T = Record<string, unknown>>(text: string, params: unk
     shared.__sidewinkPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
     return (await shared.__sidewinkPool.query(text, params)).rows as T[];
   }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("DATABASE_URL is required.");
+  }
   shared.__sidewinkLocal ??= startLocal().catch((error: unknown) => {
     shared.__sidewinkLocal = undefined;
     throw error;
