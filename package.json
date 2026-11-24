@@ -43,7 +43,7 @@
     "ios": "expo start --ios --port 3947",
     "web": "expo start --web --port 3947",
     "typecheck": "tsc --noEmit",
-    "build": "expo export --platform web && node scripts/migrate.mjs"
+    "build": "expo export --platform web && node scripts/place-web-html.mjs && node scripts/migrate.mjs"
   },
   "private": true
 }
