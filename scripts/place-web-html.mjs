@@ -1,10 +1,17 @@
-import { copyFile, readdir } from "node:fs/promises";
+import { cp, copyFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
-const serverDir = join("dist", "server");
-const clientDir = join("dist", "client");
+const dist = "dist";
+const serverDir = join(dist, "server");
+const clientDir = join(dist, "client");
 const pages = (await readdir(serverDir)).filter((file) => file.endsWith(".html"));
 
 for (const page of pages) {
-  await copyFile(join(serverDir, page), join(clientDir, page));
+  const source = join(serverDir, page);
+  await copyFile(source, join(clientDir, page));
+  await copyFile(source, join(dist, page));
+}
+
+for (const folder of ["_expo", "assets"]) {
+  await cp(join(clientDir, folder), join(dist, folder), { recursive: true, force: true });
 }
