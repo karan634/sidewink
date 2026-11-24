@@ -24,7 +24,7 @@
     "web": {
       "favicon": "./assets/icons/favicon-light.ico",
       "bundler": "metro",
-      "output": "server"
+      "output": "static"
     },
     "plugins": [
       [

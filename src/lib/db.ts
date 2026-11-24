@@ -9,7 +9,6 @@ type LocalDb = {
 };
 
 const require = createRequire(`${process.cwd()}/package.json`);
-const { PGlite } = require("@electric-sql/pglite") as { PGlite: new (path?: string) => LocalDb };
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 
@@ -33,6 +32,7 @@ export async function sql<T = Record<string, unknown>>(text: string, params: unk
 }
 
 async function startLocal(): Promise<LocalDb> {
+  const { PGlite } = require("@electric-sql/pglite") as { PGlite: new (path?: string) => LocalDb };
   await mkdir(".data/pglite", { recursive: true });
   const db = new PGlite(".data/pglite");
   await db.exec("create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())");
