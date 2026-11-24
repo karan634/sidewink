@@ -1,4 +1,4 @@
-import { readdir, readFile } from "node:fs/promises";
+import { mkdir, readdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 
 import pg from "pg";
@@ -33,6 +33,7 @@ export async function sql<T = Record<string, unknown>>(text: string, params: unk
 }
 
 async function startLocal(): Promise<LocalDb> {
+  await mkdir(".data/pglite", { recursive: true });
   const db = new PGlite(".data/pglite");
   await db.exec("create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())");
   const files = (await readdir("migrations").catch(() => [])).filter((file) => file.endsWith(".sql")).sort();
