@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Sidewink</title>
+    <style>
+      html,
+      body,
+      #root {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: #e7f1fb;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      window.addEventListener("DOMContentLoaded", function () {
+        if (document.querySelector("script[src]")) return;
+        var tries = [
+          ["/welcome", ""],
+          ["/server/welcome.html", "/client"],
+          ["/dist/server/welcome.html", "/dist/client"],
+        ];
+        var index = 0;
+        function next() {
+          if (index >= tries.length) return;
+          var pair = tries[index++];
+          fetch(pair[0])
+            .then(function (response) {
+              if (!response.ok) return next();
+              return response.text().then(function (html) {
+                if (html.indexOf("/_expo/") === -1) return next();
+                if (pair[1]) {
+                  html = html.split('"/_expo/').join('"' + pair[1] + "/_expo/");
+                  html = html.split('"/assets/').join('"' + pair[1] + "/assets/");
+                }
+                document.open();
+                document.write(html);
+                document.close();
+              });
+            })
+            .catch(next);
+        }
+        next();
+      });
+    </script>
+  </body>
+</html>
