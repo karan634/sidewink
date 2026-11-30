@@ -8,6 +8,11 @@ node_modules/
 dist/
 web-build/
 expo-env.d.ts
+/_expo/
+/assets/assets/
+/favicon.ico
+/favicon-dark.ico
+/manifest.webmanifest
 
 # Native
 .kotlin/

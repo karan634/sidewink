@@ -20,35 +20,55 @@
   <body>
     <div id="root"></div>
     <script>
-      window.addEventListener("DOMContentLoaded", function () {
+      (function () {
         if (document.querySelector("script[src]")) return;
-        var tries = [
-          ["/welcome", ""],
-          ["/server/welcome.html", "/client"],
-          ["/dist/server/welcome.html", "/dist/client"],
-        ];
-        var index = 0;
-        function next() {
-          if (index >= tries.length) return;
-          var pair = tries[index++];
-          fetch(pair[0])
+        var sources = ["/dist/index.html", "/dist/client/index.html", "/dist/server/index.html"];
+        function prefix(html) {
+          return html
+            .split('"/_expo/').join('"/dist/_expo/')
+            .split('"/assets/').join('"/dist/assets/')
+            .split("(/_expo/").join("(/dist/_expo/")
+            .split("(/assets/").join("(/dist/assets/");
+        }
+        function boot(html) {
+          var parsed = new DOMParser().parseFromString(prefix(html), "text/html");
+          var scripts = Array.prototype.slice.call(parsed.querySelectorAll("script"));
+          scripts.forEach(function (node) { node.parentNode.removeChild(node); });
+          document.head.innerHTML = parsed.head.innerHTML;
+          document.body.innerHTML = parsed.body.innerHTML;
+          var index = 0;
+          function next() {
+            var old = scripts[index++];
+            if (!old) return;
+            var script = document.createElement("script");
+            var src = old.getAttribute("src");
+            if (src) {
+              script.src = src;
+              script.onload = next;
+              script.onerror = next;
+              document.body.appendChild(script);
+              return;
+            }
+            script.text = old.textContent || "";
+            document.body.appendChild(script);
+            next();
+          }
+          next();
+        }
+        function trySource(index) {
+          if (index >= sources.length) return;
+          fetch(sources[index])
             .then(function (response) {
-              if (!response.ok) return next();
+              if (!response.ok) return trySource(index + 1);
               return response.text().then(function (html) {
-                if (html.indexOf("/_expo/") === -1) return next();
-                if (pair[1]) {
-                  html = html.split('"/_expo/').join('"' + pair[1] + "/_expo/");
-                  html = html.split('"/assets/').join('"' + pair[1] + "/assets/");
-                }
-                document.open();
-                document.write(html);
-                document.close();
+                if (html.indexOf("/_expo/") === -1) return trySource(index + 1);
+                boot(html);
               });
             })
-            .catch(next);
+            .catch(function () { trySource(index + 1); });
         }
-        next();
-      });
+        trySource(0);
+      })();
     </script>
   </body>
 </html>

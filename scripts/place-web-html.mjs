@@ -14,4 +14,12 @@ for (const page of pages) {
 
 for (const folder of ["_expo", "assets"]) {
   await cp(join(clientDir, folder), join(dist, folder), { recursive: true, force: true });
+  await cp(join(dist, folder), folder, { recursive: true, force: true });
+}
+
+await copyFile(join(dist, "index.html"), "index.html");
+await copyFile(join(dist, "index.html"), join("public", "index.html"));
+for (const file of ["favicon.ico", "favicon-dark.ico", "manifest.webmanifest"]) {
+  await copyFile(join(clientDir, file), file);
+  await copyFile(join(clientDir, file), join("public", file));
 }
