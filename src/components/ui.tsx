@@ -39,11 +39,11 @@ export function Screen({
   const { width, height } = useWindowDimensions();
   const framed = Platform.OS === "web" && width >= 540;
   const phone = framed
-    ? { width: 390, height: Math.min(height - 36, 844), borderRadius: 40 }
-    : { flex: 1 as const, width: "100%" as const };
+    ? { width: 390, height: Math.min(Math.max(height - 36, 640), 844), borderRadius: 40 }
+    : { flex: 1 as const, width: "100%" as const, minHeight: "100dvh" as const };
 
   return (
-    <View style={[styles.desk, !framed && { backgroundColor: background ?? colors.bg }]}>
+    <View style={[styles.desk, Platform.OS === "web" && styles.deskWeb, !framed && { backgroundColor: background ?? colors.bg }]}>
       <View style={[styles.phone, phone, framed && styles.phoneFrame, { backgroundColor: background ?? colors.bg }]}>
         {wash && !bleed ? (
           <LinearGradient
@@ -159,6 +159,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.desk,
     alignItems: "center",
     justifyContent: "center",
+  },
+  deskWeb: {
+    minHeight: "100dvh",
   },
   phone: {
     overflow: "hidden",

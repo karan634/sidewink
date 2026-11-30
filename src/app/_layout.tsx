@@ -10,8 +10,8 @@ import {
 } from "@expo-google-fonts/manrope";
 import { router, Stack, useGlobalSearchParams, useSegments } from "expo-router";
 import { useFonts } from "expo-font";
-import { useEffect, useState } from "react";
-import { AppState, Platform, Text, View } from "react-native";
+import { useEffect } from "react";
+import { AppState, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -41,7 +41,7 @@ const ONBOARD = new Set(["interests", "companion", "outfit", "name", "vibe"]);
 const OPEN = new Set(["welcome", "sign-in", "create", "verify", "reset"]);
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
+  useFonts({
     Newsreader_500Medium,
     Newsreader_600SemiBold,
     Manrope_400Regular,
@@ -49,12 +49,6 @@ export default function RootLayout() {
     Manrope_600SemiBold,
     Manrope_700Bold,
   });
-  const [opened, setOpened] = useState(false);
-  useEffect(() => {
-    const id = setTimeout(() => setOpened(true), 1200);
-    return () => clearTimeout(id);
-  }, []);
-  const ready = fontsLoaded || fontError != null || opened;
   const hydrated = useApp((state) => state.hydrated);
   const lockMethod = useApp((state) => state.lockMethod);
   const unlocked = useApp((state) => state.unlocked);
@@ -88,7 +82,7 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (!hydrated || !ready) return;
+    if (!hydrated) return;
     const top = segments[0] ?? "";
     if (!top || top === "index") return;
     const editing = params.edit === "1";
@@ -103,15 +97,7 @@ export default function RootLayout() {
     if (signedIn && onboarded && (OPEN.has(top) || top === "register" || (ONBOARD.has(top) && !editing))) {
       router.replace("/chat");
     }
-  }, [hydrated, ready, signedIn, onboarded, setupStep, segments, params.edit]);
-
-  if (!ready || !hydrated) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.washTop, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ fontFamily: "Georgia, serif", fontSize: 36, color: colors.navy }}>Sidewink</Text>
-      </View>
-    );
-  }
+  }, [hydrated, signedIn, onboarded, setupStep, segments, params.edit]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
