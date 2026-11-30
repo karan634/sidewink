@@ -1,4 +1,4 @@
-import { cp, copyFile, readdir, rm } from "node:fs/promises";
+import { cp, copyFile, mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 
 const dist = "dist";
@@ -10,6 +10,12 @@ for (const page of pages) {
   const source = join(serverDir, page);
   await copyFile(source, join(clientDir, page));
   await copyFile(source, join(dist, page));
+  const name = page.replace(/\.html$/, "");
+  if (name === "index" || name.startsWith("+") || name.startsWith("_")) continue;
+  await mkdir(name, { recursive: true });
+  await mkdir(join(dist, name), { recursive: true });
+  await copyFile(source, join(name, "index.html"));
+  await copyFile(source, join(dist, name, "index.html"));
 }
 
 await rm("_expo/static/js/web", { recursive: true, force: true });
