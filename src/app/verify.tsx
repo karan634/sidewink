@@ -3,16 +3,16 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { adoptAccount, authRequest } from "../account";
+import { adoptAccount, authRequest, mailNote } from "../account";
 import { BackButton, Button, Field, Screen, TextLink } from "../components/ui";
 import { colors, font } from "../theme";
 
 export default function Verify() {
-  const params = useLocalSearchParams<{ email?: string; delivered?: string }>();
+  const params = useLocalSearchParams<{ email?: string; mail?: string }>();
   const email = typeof params.email === "string" ? params.email : "";
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
-  const [note, setNote] = useState(params.delivered === "0" ? "The code could not be emailed. You can resend it." : "");
+  const [note, setNote] = useState(mailNote(typeof params.mail === "string" ? params.mail : ""));
   const [busy, setBusy] = useState(false);
 
   async function submit() {
@@ -38,7 +38,7 @@ export default function Verify() {
     setBusy(true);
     const result = await authRequest("/api/auth/verify", { email, resend: true });
     setBusy(false);
-    setNote(result.delivered ? `Sent another code to ${email}.` : "The code could not be emailed. You can resend it.");
+    setNote(result.mail === "sent" ? `Sent another code to ${email}.` : mailNote(result.mail) || "The code could not be emailed. You can resend it.");
   }
 
   return (

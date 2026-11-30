@@ -30,7 +30,7 @@ export default function CreateAccount() {
       setError(result.error || "Can't reach Sidewink right now.");
       return;
     }
-    router.push({ pathname: "/verify", params: { email: email.trim().toLowerCase(), delivered: result.delivered ? "1" : "0" } });
+    router.push({ pathname: "/verify", params: { email: email.trim().toLowerCase(), mail: result.mail ?? "" } });
   }
 
   return (

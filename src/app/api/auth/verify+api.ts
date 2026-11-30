@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   if (body?.resend === true) {
     if (!email) return json({ error: "Enter the email on the account." }, 400);
     const sent = await resendVerification(email);
-    return json({ ok: true, delivered: sent.delivered });
+    return json({ ok: true, delivered: sent.delivered, mail: "mail" in sent ? sent.mail : undefined });
   }
   const code = cleanCode(body?.code);
   if (!email || !code) return json({ error: "Enter the 6-digit code." }, 400);

@@ -1,12 +1,9 @@
-import { createRequire } from "node:module";
+import nodemailer from "nodemailer";
 import type { Transporter } from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport";
 
 const SMTP_HOST = "mail.spacemail.com";
 const SMTP_PORT = 465;
-
-const require = createRequire(`${process.cwd()}/package.json`);
-const nodemailer = require("nodemailer") as typeof import("nodemailer");
 
 export function mailConfigured() {
   return Boolean(mailbox() && password());

@@ -21,7 +21,7 @@ export default function SignIn() {
     const result = await authRequest("/api/auth/signin", { email, password });
     if (result.status === 403) {
       setBusy(false);
-      router.push({ pathname: "/verify", params: { email: email.trim().toLowerCase(), delivered: result.delivered ? "1" : "0" } });
+      router.push({ pathname: "/verify", params: { email: email.trim().toLowerCase(), mail: result.mail ?? "" } });
       return;
     }
     if (!result.user || !result.token) {

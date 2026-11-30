@@ -11,7 +11,14 @@ type AuthResult = {
   user?: AccountUser;
   email?: string;
   delivered?: boolean;
+  mail?: "sent" | "missing" | "failed";
 };
+
+export function mailNote(mail?: string) {
+  if (mail === "missing") return "The mailbox is not connected on the server, so the code was not emailed.";
+  if (mail === "failed") return "Spacemail could not send the code. You can try again.";
+  return "";
+}
 
 export async function authRequest(path: string, body?: unknown): Promise<AuthResult & { status: number }> {
   const token = await readSessionToken();

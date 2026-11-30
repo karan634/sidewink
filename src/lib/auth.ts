@@ -7,6 +7,7 @@ const MAX_ATTEMPTS = 5;
 
 type UserRow = { id: string; email: string; password_hash: string; email_verified: boolean };
 export type PublicUser = { id: string; email: string };
+export type MailStatus = "sent" | "missing" | "failed";
 
 const hits = new Map<string, { count: number; reset: number }>();
 
@@ -56,14 +57,13 @@ export async function createAccount(email: string, password: string) {
     if (isUnique(error)) return { error: "That email already has an account. Sign in." as const };
     throw error;
   }
-  const delivered = await issueCode(id, email, "verify");
-  return { email, delivered };
+  return { email, ...mailResult(await issueCode(id, email, "verify")) };
 }
 
 export async function resendVerification(email: string) {
   const user = await findUser(email);
-  if (!user || user.email_verified) return { delivered: false };
-  return { delivered: await issueCode(user.id, user.email, "verify") };
+  if (!user || user.email_verified) return { delivered: false as const };
+  return mailResult(await issueCode(user.id, user.email, "verify"));
 }
 
 export async function verifyEmail(email: string, code: string) {
@@ -82,8 +82,7 @@ export async function signInAccount(email: string, password: string) {
     return { error: "That email and password don't match." as const };
   }
   if (!user.email_verified) {
-    const delivered = await issueCode(user.id, user.email, "verify");
-    return { error: "Confirm your email first." as const, email: user.email, delivered };
+    return { error: "Confirm your email first." as const, email: user.email, ...mailResult(await issueCode(user.id, user.email, "verify")) };
   }
   const token = await createSession(user.id);
   return { token, user: { id: user.id, email: user.email } };
@@ -91,9 +90,8 @@ export async function signInAccount(email: string, password: string) {
 
 export async function requestReset(email: string) {
   const user = await findUser(email);
-  if (!user) return { delivered: false };
-  const delivered = await issueCode(user.id, user.email, "reset");
-  return { delivered };
+  if (!user) return { delivered: false as const };
+  return mailResult(await issueCode(user.id, user.email, "reset"));
 }
 
 export async function confirmReset(email: string, code: string, password: string) {
@@ -139,6 +137,10 @@ async function issueCode(userId: string, email: string, purpose: "verify" | "res
   return deliverCode(email, code, purpose);
 }
 
+function mailResult(mail: MailStatus) {
+  return { delivered: mail === "sent", mail };
+}
+
 async function consumeCode(userId: string, purpose: "verify" | "reset", code: string) {
   const rows = await sql<{ id: string; code_hash: string; attempts: number }>(
     "select id, code_hash, attempts from email_codes where user_id = $1 and purpose = $2 and expires_at > now()",
@@ -165,14 +167,19 @@ async function deliverCode(email: string, code: string, purpose: "verify" | "res
     purpose === "verify"
       ? `Your 6-digit confirmation code is ${code}. Enter it in Sidewink to confirm this email. It expires in 15 minutes.`
       : `Your 6-digit Sidewink code is ${code}. It expires in 15 minutes.`;
-  if (!mailConfigured()) return false;
+  if (!mailConfigured()) return "missing";
   try {
     await sendSpacemail({ to: email, subject, text });
-    return true;
+    return "sent";
   } catch (error) {
-    console.error("spacemail", error instanceof Error ? error.message : "send failed");
-    return false;
+    console.error("spacemail", redactSendError(error));
+    return "failed";
   }
+}
+
+function redactSendError(error: unknown) {
+  const message = error instanceof Error ? error.message : "send failed";
+  return message.replace(/\b\d{6}\b/g, "code");
 }
 
 async function hashPassword(password: string) {

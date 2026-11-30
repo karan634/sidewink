@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { adoptAccount, authRequest } from "../account";
+import { adoptAccount, authRequest, mailNote } from "../account";
 import { BackButton, Button, Field, Screen } from "../components/ui";
 import { setupHref } from "../data";
 import { useApp } from "../store";
@@ -33,7 +33,8 @@ export default function Reset() {
       return;
     }
     setSent(true);
-    setNote(result.delivered ? `If an account exists, a code is on its way to ${email.trim().toLowerCase()}.` : "If an account exists, a code was created, but it could not be emailed.");
+    const failure = mailNote(result.mail);
+    setNote(failure || `If an account exists, a code is on its way to ${email.trim().toLowerCase()}.`);
   }
 
   async function confirm() {

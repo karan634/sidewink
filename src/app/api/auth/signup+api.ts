@@ -10,5 +10,5 @@ export async function POST(request: Request) {
   if (!password) return json({ error: "Use at least 8 characters." }, 400);
   const result = await createAccount(email, password);
   if ("error" in result) return json({ error: result.error }, 409);
-  return json({ ok: true, email: result.email, delivered: result.delivered });
+  return json({ ok: true, email: result.email, delivered: result.delivered, mail: result.mail });
 }

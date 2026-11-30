@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   const code = cleanCode(body?.code);
   if (!code) {
     const result = await requestReset(email);
-    return json({ ok: true, delivered: result.delivered });
+    return json({ ok: true, delivered: result.delivered, mail: "mail" in result ? result.mail : undefined });
   }
   const password = cleanPassword(body?.password);
   if (!password) return json({ error: "Use at least 8 characters." }, 400);
