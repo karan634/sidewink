@@ -1,4 +1,4 @@
-import { cp, copyFile, readdir } from "node:fs/promises";
+import { cp, copyFile, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 
 const dist = "dist";
@@ -11,6 +11,8 @@ for (const page of pages) {
   await copyFile(source, join(clientDir, page));
   await copyFile(source, join(dist, page));
 }
+
+await rm("_expo/static/js/web", { recursive: true, force: true });
 
 for (const folder of ["_expo", "assets"]) {
   await cp(join(clientDir, folder), join(dist, folder), { recursive: true, force: true });

@@ -6,7 +6,7 @@ The default companion is Mira. You can pick Noor or Julian, rename them, and cho
 
 ## What you can do
 
-- Create an account with Apple, Google, or email and password. Email signup confirms a code, then you pick a companion, a look, and a vibe. Sign-in restores that account.
+- Create an account with Apple, Google, or email and password. Email signup confirms a code, then you pick a companion, a look, and a vibe. Sign-in restores that account. Try the demo, on sign-in and create account, opens a sample account with no email code so you can walk through setup.
 - Chat. The first 25 messages a day are the full friend. After that, replies get shorter until tomorrow. Plus removes the cap. Replies stay on the device for now. A live chat model comes later. Crisis and explicit lines never leave the phone.
 - Keep a notebook. Interests, people, and routines are visible and editable. Say “remember that…” and it lands there.
 - Ask for a picture. Free is one a day. Plus is five. Unused pictures do not roll over.

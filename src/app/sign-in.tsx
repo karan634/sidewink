@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";
 
 import { adoptAccount, authRequest } from "../account";
+import { DemoLogin } from "../components/DemoLogin";
 import { SocialAuth } from "../components/SocialAuth";
 import { BackButton, Button, Field, Screen, TextLink } from "../components/ui";
 import { setupHref } from "../data";
@@ -44,6 +45,7 @@ export default function SignIn() {
         <Text style={styles.title}>Sign in</Text>
         <Text style={styles.sub}>Use Apple, Google, or the email and password for your account.</Text>
         <SocialAuth intent="signin" />
+        <DemoLogin />
         <Text style={styles.label}>Email</Text>
         <Field
           value={email}

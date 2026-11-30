@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";
 
 import { authRequest } from "../account";
+import { DemoLogin } from "../components/DemoLogin";
 import { SocialAuth } from "../components/SocialAuth";
 import { BackButton, Button, Field, Screen, TextLink } from "../components/ui";
 import { colors, font } from "../theme";
@@ -42,6 +43,7 @@ export default function CreateAccount() {
         <Text style={styles.title}>Create account</Text>
         <Text style={styles.sub}>Use Apple or Google, or an email and password. Email signup sends a 6-digit confirmation code.</Text>
         <SocialAuth intent="signup" />
+        <DemoLogin />
         <Text style={styles.label}>Email</Text>
         <Field
           value={email}
