@@ -2,7 +2,6 @@ import { sql } from "./db";
 import { mailConfigured, sendSpacemail } from "./mail";
 
 const SESSION_DAYS = 30;
-const DEMO_EMAIL_LIKE = "demo.%@sidewink.test";
 const CODE_MINUTES = 15;
 const MAX_ATTEMPTS = 5;
 
@@ -152,31 +151,6 @@ export async function completeProviderSignIn(input: {
     throw error;
   }
   return { token: await createSession(id), user: publicUser({ id, email, password_hash: null, email_verified: true, provider: input.provider }) };
-}
-
-export async function startDemo() {
-  await sql(
-    `delete from sessions where user_id in (
-       select id from users where email like $1 and created_at < now() - interval '1 day'
-     )`,
-    [DEMO_EMAIL_LIKE],
-  );
-  await sql(
-    `delete from email_codes where user_id in (
-       select id from users where email like $1 and created_at < now() - interval '1 day'
-     )`,
-    [DEMO_EMAIL_LIKE],
-  );
-  await sql("delete from users where email like $1 and created_at < now() - interval '1 day'", [DEMO_EMAIL_LIKE]);
-  const id = crypto.randomUUID();
-  const email = `demo.${id.slice(0, 12)}@sidewink.test`;
-  await sql("insert into users (id, email, password_hash, email_verified, provider) values ($1, $2, $3, true, 'email')", [
-    id,
-    email,
-    await hashPassword(hex(crypto.getRandomValues(new Uint8Array(24)))),
-  ]);
-  const token = await createSession(id);
-  return { token, user: publicUser({ id, email, password_hash: null, email_verified: true, provider: "email" }) };
 }
 
 export async function destroySession(request: Request) {

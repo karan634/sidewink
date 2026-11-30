@@ -1,7 +1,3 @@
-import { Platform } from "react-native";
-
-const face = (name: string, fallback: string) => (Platform.OS === "web" ? `${name}, ${fallback}` : name);
-
 export const colors = {
   desk: "#E6EEF7",
   mist: "#D7E8FC",
@@ -27,12 +23,12 @@ export const colors = {
 };
 
 export const font = {
-  serif: face("Newsreader_500Medium", "Georgia, serif"),
-  serifSemi: face("Newsreader_600SemiBold", "Georgia, serif"),
-  sans: face("Manrope_400Regular", "system-ui, sans-serif"),
-  sansMedium: face("Manrope_500Medium", "system-ui, sans-serif"),
-  sansSemi: face("Manrope_600SemiBold", "system-ui, sans-serif"),
-  sansBold: face("Manrope_700Bold", "system-ui, sans-serif"),
+  serif: "Newsreader_500Medium",
+  serifSemi: "Newsreader_600SemiBold",
+  sans: "Manrope_400Regular",
+  sansMedium: "Manrope_500Medium",
+  sansSemi: "Manrope_600SemiBold",
+  sansBold: "Manrope_700Bold",
 };
 
 export const limits = {

@@ -15,7 +15,6 @@ export default function Root({ children }: { children: ReactNode }) {
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <ScrollViewStyleReset />
-        <style>{`html,body,#root{min-height:100dvh}`}</style>
         {headNodes}
       </head>
       <body {...bodyAttributes}>

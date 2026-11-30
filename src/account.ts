@@ -74,24 +74,14 @@ export function restoreSession() {
 }
 
 async function restoreSessionOnce() {
-  try {
-    const result = await Promise.race([
-      authRequest("/api/auth/session"),
-      new Promise<Awaited<ReturnType<typeof authRequest>>>((resolve) => {
-        setTimeout(() => resolve({ status: 0 }), 4000);
-      }),
-    ]);
-    if (result.status !== 200 || !result.user) {
-      await clearSessionToken().catch(() => undefined);
-      setActiveUserId(null);
-      useApp.setState({ ...blank(), hydrated: true, authReady: true, unlocked: true });
-      return;
-    }
-    await adoptAccount(result.user);
-  } catch {
+  const result = await authRequest("/api/auth/session");
+  if (result.status !== 200 || !result.user) {
+    await clearSessionToken();
     setActiveUserId(null);
     useApp.setState({ ...blank(), hydrated: true, authReady: true, unlocked: true });
+    return;
   }
+  await adoptAccount(result.user);
 }
 
 export async function logout() {

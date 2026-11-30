@@ -8,10 +8,11 @@ import {
   Manrope_600SemiBold,
   Manrope_700Bold,
 } from "@expo-google-fonts/manrope";
+import { Image } from "expo-image";
 import { router, Stack, useGlobalSearchParams, useSegments } from "expo-router";
 import { useFonts } from "expo-font";
 import { useEffect } from "react";
-import { AppState, Platform } from "react-native";
+import { AppState, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -41,7 +42,7 @@ const ONBOARD = new Set(["interests", "companion", "outfit", "name", "vibe"]);
 const OPEN = new Set(["welcome", "sign-in", "create", "verify", "reset"]);
 
 export default function RootLayout() {
-  useFonts({
+  const [ready] = useFonts({
     Newsreader_500Medium,
     Newsreader_600SemiBold,
     Manrope_400Regular,
@@ -82,7 +83,7 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !ready) return;
     const top = segments[0] ?? "";
     if (!top || top === "index") return;
     const editing = params.edit === "1";
@@ -97,7 +98,20 @@ export default function RootLayout() {
     if (signedIn && onboarded && (OPEN.has(top) || top === "register" || (ONBOARD.has(top) && !editing))) {
       router.replace("/chat");
     }
-  }, [hydrated, signedIn, onboarded, setupStep, segments, params.edit]);
+  }, [hydrated, ready, signedIn, onboarded, setupStep, segments, params.edit]);
+
+  if (!ready || !hydrated) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.washTop, alignItems: "center", justifyContent: "center" }}>
+        <Image
+          source={require("../../assets/wordmark-navy.webp")}
+          style={{ width: 126, height: 27.8 }}
+          contentFit="contain"
+          accessibilityLabel="Sidewink"
+        />
+      </View>
+    );
+  }
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
