@@ -5,8 +5,9 @@ const SESSION_DAYS = 30;
 const CODE_MINUTES = 15;
 const MAX_ATTEMPTS = 5;
 
-type UserRow = { id: string; email: string; password_hash: string; email_verified: boolean };
-export type PublicUser = { id: string; email: string };
+type UserRow = { id: string; email: string; password_hash: string | null; email_verified: boolean; provider: string };
+export type PublicUser = { id: string; email: string; provider: "email" | "apple" | "google" };
+export type ProviderName = "apple" | "google";
 export type MailStatus = "sent" | "missing" | "failed";
 
 const hits = new Map<string, { count: number; reset: number }>();
@@ -38,14 +39,15 @@ export function sessionCookie(token: string, maxAge: number, request: Request) {
 export async function userFromRequest(request: Request): Promise<PublicUser | null> {
   const token = readToken(request);
   if (!token) return null;
-  const rows = await sql<PublicUser>(
-    `select u.id, u.email
+  const rows = await sql<{ id: string; email: string; provider: string }>(
+    `select u.id, u.email, u.provider
      from sessions s
      join users u on u.id = s.user_id
      where s.token_hash = $1 and s.expires_at > now()`,
     [await sha256(token)],
   );
-  return rows[0] ?? null;
+  const row = rows[0];
+  return row ? { id: row.id, email: row.email, provider: asProvider(row.provider) } : null;
 }
 
 export async function createAccount(email: string, password: string) {
@@ -73,7 +75,7 @@ export async function verifyEmail(email: string, code: string) {
   if (!ok) return { error: "That code doesn't match." as const };
   await sql("update users set email_verified = true where id = $1", [user.id]);
   const token = await createSession(user.id);
-  return { token, user: { id: user.id, email: user.email } };
+  return { token, user: publicUser(user) };
 }
 
 export async function signInAccount(email: string, password: string) {
@@ -85,7 +87,7 @@ export async function signInAccount(email: string, password: string) {
     return { error: "Confirm your email first." as const, email: user.email, ...mailResult(await issueCode(user.id, user.email, "verify")) };
   }
   const token = await createSession(user.id);
-  return { token, user: { id: user.id, email: user.email } };
+  return { token, user: publicUser(user) };
 }
 
 export async function requestReset(email: string) {
@@ -102,7 +104,53 @@ export async function confirmReset(email: string, code: string, password: string
   await sql("update users set password_hash = $2, email_verified = true where id = $1", [user.id, await hashPassword(password)]);
   await sql("delete from sessions where user_id = $1", [user.id]);
   const token = await createSession(user.id);
-  return { token, user: { id: user.id, email: user.email } };
+  return { token, user: publicUser({ ...user, email_verified: true }) };
+}
+
+export async function completeProviderSignIn(input: {
+  provider: ProviderName;
+  subject: string;
+  email: string;
+  emailVerified: boolean;
+}): Promise<{ token: string; user: PublicUser } | { error: "taken" | "unconfirmed" | "failed" }> {
+  const subject = input.subject.trim();
+  if (!subject) return { error: "failed" as const };
+  const linked = await sql<{ user_id: string }>("select user_id from identities where provider = $1 and subject = $2", [
+    input.provider,
+    subject,
+  ]);
+  if (linked[0]) {
+    const user = await findUserById(linked[0].user_id);
+    if (!user) return { error: "failed" as const };
+    await sql("update users set provider = $2 where id = $1", [user.id, input.provider]);
+    return { token: await createSession(user.id), user: publicUser({ ...user, provider: input.provider }) };
+  }
+  const email = input.email.trim().toLowerCase();
+  if (!email || !input.emailVerified) return { error: "unconfirmed" as const };
+  const existing = await findUser(email);
+  if (existing) {
+    if (!existing.email_verified) return { error: "taken" as const };
+    try {
+      await sql("insert into identities (provider, subject, user_id) values ($1, $2, $3)", [input.provider, subject, existing.id]);
+    } catch (error) {
+      if (!isUnique(error)) throw error;
+    }
+    await sql("update users set provider = $2 where id = $1", [existing.id, input.provider]);
+    return { token: await createSession(existing.id), user: publicUser({ ...existing, provider: input.provider }) };
+  }
+  const id = crypto.randomUUID();
+  try {
+    await sql("insert into users (id, email, password_hash, email_verified, provider) values ($1, $2, null, true, $3)", [
+      id,
+      email,
+      input.provider,
+    ]);
+    await sql("insert into identities (provider, subject, user_id) values ($1, $2, $3)", [input.provider, subject, id]);
+  } catch (error) {
+    if (isUnique(error)) return { error: "taken" as const };
+    throw error;
+  }
+  return { token: await createSession(id), user: publicUser({ id, email, password_hash: null, email_verified: true, provider: input.provider }) };
 }
 
 export async function destroySession(request: Request) {
@@ -112,8 +160,21 @@ export async function destroySession(request: Request) {
 }
 
 async function findUser(email: string) {
-  const rows = await sql<UserRow>("select id, email, password_hash, email_verified from users where email = $1", [email]);
+  const rows = await sql<UserRow>("select id, email, password_hash, email_verified, provider from users where email = $1", [email]);
   return rows[0] ?? null;
+}
+
+async function findUserById(id: string) {
+  const rows = await sql<UserRow>("select id, email, password_hash, email_verified, provider from users where id = $1", [id]);
+  return rows[0] ?? null;
+}
+
+function publicUser(user: UserRow): PublicUser {
+  return { id: user.id, email: user.email, provider: asProvider(user.provider) };
+}
+
+function asProvider(value: string): PublicUser["provider"] {
+  return value === "apple" || value === "google" ? value : "email";
 }
 
 async function createSession(userId: string) {
@@ -188,7 +249,8 @@ async function hashPassword(password: string) {
   return `pbkdf2$${hex(salt)}$${hex(new Uint8Array(bits))}`;
 }
 
-async function passwordMatches(password: string, stored: string) {
+async function passwordMatches(password: string, stored: string | null) {
+  if (!stored) return false;
   const [kind, saltHex, hashHex] = stored.split("$");
   if (kind !== "pbkdf2" || !saltHex || !hashHex) return false;
   const salt = fromHex(saltHex);

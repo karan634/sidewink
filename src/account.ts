@@ -2,7 +2,7 @@ import { todayKey } from "./data";
 import { apiOrigin, clearSessionToken, readSessionToken, setActiveUserId, writeSessionToken } from "./session";
 import { useApp } from "./store";
 
-export type AccountUser = { id: string; email: string };
+export type AccountUser = { id: string; email: string; provider?: "email" | "apple" | "google" };
 
 type AuthResult = {
   ok?: boolean;
@@ -56,7 +56,7 @@ export async function adoptAccount(user: AccountUser, token?: string) {
     signedIn: true,
     email: user.email,
     userId: user.id,
-    provider: "email",
+    provider: user.provider === "apple" || user.provider === "google" ? user.provider : "email",
     hydrated: true,
     authReady: true,
     unlocked: !lockMethod,

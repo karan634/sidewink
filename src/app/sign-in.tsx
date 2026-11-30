@@ -1,9 +1,10 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text } from "react-native";
 
 import { adoptAccount, authRequest } from "../account";
+import { SocialAuth } from "../components/SocialAuth";
 import { BackButton, Button, Field, Screen, TextLink } from "../components/ui";
 import { setupHref } from "../data";
 import { useApp } from "../store";
@@ -37,11 +38,12 @@ export default function SignIn() {
 
   return (
     <Screen footer={<Button label={busy ? "Signing in…" : "Sign in"} onPress={() => void submit()} disabled={busy} />}>
-      <View style={styles.page}>
+      <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <BackButton onPress={() => router.replace("/welcome")} />
         <Image source={require("../../assets/wordmark-navy.webp")} style={styles.brand} contentFit="contain" accessibilityLabel="Sidewink" />
         <Text style={styles.title}>Sign in</Text>
-        <Text style={styles.sub}>Use the email and password for your account.</Text>
+        <Text style={styles.sub}>Use Apple, Google, or the email and password for your account.</Text>
+        <SocialAuth intent="signin" />
         <Text style={styles.label}>Email</Text>
         <Field
           value={email}
@@ -66,13 +68,14 @@ export default function SignIn() {
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <TextLink label="Forgot password" onPress={() => router.push({ pathname: "/reset", params: { email: email.trim().toLowerCase() } })} />
         <TextLink label="Create an account" onPress={() => router.replace("/create")} />
-      </View>
+      </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, paddingHorizontal: 22, paddingTop: 8 },
+  page: { flex: 1 },
+  content: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 12 },
   brand: { width: 112, height: 24.7, marginTop: 8 },
   title: { fontFamily: font.serif, fontSize: 34, lineHeight: 38, color: colors.navy, marginTop: 18 },
   sub: { fontFamily: font.sans, fontSize: 15, lineHeight: 21, color: colors.muted, marginTop: 8, marginBottom: 8 },
