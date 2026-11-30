@@ -74,7 +74,12 @@ export function restoreSession() {
 }
 
 async function restoreSessionOnce() {
-  const result = await authRequest("/api/auth/session");
+  const result = await Promise.race([
+    authRequest("/api/auth/session"),
+    new Promise<Awaited<ReturnType<typeof authRequest>>>((resolve) => {
+      setTimeout(() => resolve({ status: 0 }), 4000);
+    }),
+  ]);
   if (result.status !== 200 || !result.user) {
     await clearSessionToken();
     setActiveUserId(null);

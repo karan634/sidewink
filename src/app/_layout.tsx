@@ -8,11 +8,10 @@ import {
   Manrope_600SemiBold,
   Manrope_700Bold,
 } from "@expo-google-fonts/manrope";
-import { Image } from "expo-image";
 import { router, Stack, useGlobalSearchParams, useSegments } from "expo-router";
 import { useFonts } from "expo-font";
-import { useEffect } from "react";
-import { AppState, Platform, View } from "react-native";
+import { useEffect, useState } from "react";
+import { AppState, Platform, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -42,7 +41,7 @@ const ONBOARD = new Set(["interests", "companion", "outfit", "name", "vibe"]);
 const OPEN = new Set(["welcome", "sign-in", "create", "verify", "reset"]);
 
 export default function RootLayout() {
-  const [ready] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Newsreader_500Medium,
     Newsreader_600SemiBold,
     Manrope_400Regular,
@@ -50,6 +49,12 @@ export default function RootLayout() {
     Manrope_600SemiBold,
     Manrope_700Bold,
   });
+  const [opened, setOpened] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setOpened(true), 1200);
+    return () => clearTimeout(id);
+  }, []);
+  const ready = fontsLoaded || fontError != null || opened;
   const hydrated = useApp((state) => state.hydrated);
   const lockMethod = useApp((state) => state.lockMethod);
   const unlocked = useApp((state) => state.unlocked);
@@ -103,12 +108,7 @@ export default function RootLayout() {
   if (!ready || !hydrated) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.washTop, alignItems: "center", justifyContent: "center" }}>
-        <Image
-          source={require("../../assets/wordmark-navy.webp")}
-          style={{ width: 126, height: 27.8 }}
-          contentFit="contain"
-          accessibilityLabel="Sidewink"
-        />
+        <Text style={{ fontFamily: "Georgia, serif", fontSize: 36, color: colors.navy }}>Sidewink</Text>
       </View>
     );
   }
