@@ -1,8 +1,9 @@
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { BackButton, Button, Screen } from "../components/ui";
-import { personalities, sampleLine, tones, type Personality, type Vibe } from "../data";
+import { lookOf, personalities, sampleLine, tones, type Personality, type Vibe } from "../data";
 import { useApp } from "../store";
 import { colors, font } from "../theme";
 
@@ -12,6 +13,8 @@ export default function VibeScreen() {
   const vibe = useApp((state) => state.vibe);
   const personality = useApp((state) => state.personality);
   const companionName = useApp((state) => state.companionName);
+  const companionId = useApp((state) => state.companionId);
+  const outfitId = useApp((state) => state.outfitId);
   const callName = useApp((state) => state.callName);
   const userName = useApp((state) => state.userName);
   const setVibe = useApp((state) => state.setVibe);
@@ -19,6 +22,7 @@ export default function VibeScreen() {
   const finishOnboarding = useApp((state) => state.finishOnboarding);
   const address = callName || userName.trim().split(/\s+/)[0] || "";
   const sample = sampleLine(vibe, personality, address);
+  const look = lookOf(companionId, outfitId);
 
   function done() {
     if (editing) {
@@ -33,9 +37,11 @@ export default function VibeScreen() {
     <Screen
       footer={
         <>
-          <View style={styles.example}>
-            <Text style={styles.kicker}>Sample reply</Text>
-            <Text style={styles.quote}>{sample}</Text>
+          <View accessibilityLabel="Sample reply" style={styles.example}>
+            <Image source={look.thumb} style={styles.face} contentFit="cover" contentPosition="top" accessibilityLabel={companionName} />
+            <View style={styles.bubble}>
+              <Text style={styles.quote}>{sample}</Text>
+            </View>
           </View>
           <Button label={editing ? "Save" : "Start chatting"} onPress={done} />
         </>
@@ -104,7 +110,18 @@ const styles = StyleSheet.create({
   },
   radioOn: { borderColor: colors.navy },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.navy },
-  example: { marginTop: 8, backgroundColor: colors.white, borderRadius: 18, padding: 16 },
-  kicker: { fontFamily: font.sansSemi, fontSize: 12, color: colors.muted, marginBottom: 6 },
-  quote: { fontFamily: font.serif, fontSize: 18, lineHeight: 24, color: colors.navy },
+  example: { flexDirection: "row", alignItems: "flex-end", gap: 8, marginBottom: 4 },
+  face: { width: 32, height: 32, borderRadius: 16 },
+  bubble: {
+    flex: 1,
+    backgroundColor: colors.white,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    shadowColor: "#1B2744",
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  quote: { fontFamily: font.sansMedium, fontSize: 16, lineHeight: 22, color: colors.navy },
 });
