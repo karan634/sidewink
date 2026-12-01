@@ -78,27 +78,6 @@ export async function verifyEmail(email: string, code: string) {
   return { token, user: publicUser(user) };
 }
 
-const TEST_EMAIL = "tester@sidewink.test";
-
-export async function startBypass() {
-  let user = await findUser(TEST_EMAIL);
-  if (!user) {
-    const id = crypto.randomUUID();
-    try {
-      await sql("insert into users (id, email, password_hash, email_verified, provider) values ($1, $2, null, true, 'email')", [
-        id,
-        TEST_EMAIL,
-      ]);
-    } catch (error) {
-      if (!isUnique(error)) throw error;
-    }
-    user = await findUser(TEST_EMAIL);
-  }
-  if (!user) return { error: "The test sign-in isn't available right now." as const };
-  if (!user.email_verified) await sql("update users set email_verified = true where id = $1", [user.id]);
-  return { token: await createSession(user.id), user: publicUser(user) };
-}
-
 export async function signInAccount(email: string, password: string) {
   const user = await findUser(email);
   if (!user || !(await passwordMatches(password, user.password_hash))) {
