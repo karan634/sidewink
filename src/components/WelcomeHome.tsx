@@ -7,12 +7,11 @@ import { companions } from "../data";
 import { colors, font } from "../theme";
 import { Screen } from "./ui";
 
-const face = require("../../assets/companions/mira-hero.webp") as { uri?: string } | number;
-const mark = require("../../assets/wordmark.webp") as { uri?: string } | number;
+const face = require("../../assets/companions/mira-hero.webp") as number;
+const mark = require("../../assets/wordmark.webp") as number;
 
-function assetUri(asset: { uri?: string } | number) {
-  return typeof asset === "object" && asset.uri ? asset.uri : "";
-}
+const miraSrc = "/media/mira.webp";
+const markSrc = "/media/wordmark.webp";
 
 export function WelcomeHome() {
   return (
@@ -24,7 +23,7 @@ export function WelcomeHome() {
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           {Platform.OS === "web" ? (
             createElement("img", {
-              src: assetUri(face),
+              src: miraSrc,
               alt: "",
               style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" },
             })
@@ -38,21 +37,30 @@ export function WelcomeHome() {
           />
         </View>
       }
-      footer={
+        footer={
         <View style={styles.footer}>
-          <Link href="/create" style={styles.start}>
-            <Text style={styles.startText}>Get started</Text>
-          </Link>
-          <Link href="/sign-in" style={styles.signIn}>
-            <Text style={styles.signInText}>Sign in</Text>
-          </Link>
+          {Platform.OS === "web" ? (
+            <>
+              {createElement("a", { href: "/create/", style: anchorStyle(true) }, "Get started")}
+              {createElement("a", { href: "/sign-in/", style: anchorStyle(false) }, "Sign in")}
+            </>
+          ) : (
+            <>
+              <Link href="/create" style={styles.start}>
+                <Text style={styles.startText}>Get started</Text>
+              </Link>
+              <Link href="/sign-in" style={styles.signIn}>
+                <Text style={styles.signInText}>Sign in</Text>
+              </Link>
+            </>
+          )}
         </View>
       }
     >
       <View style={styles.copy}>
         {Platform.OS === "web" ? (
           createElement("img", {
-            src: assetUri(mark),
+            src: markSrc,
             alt: "Sidewink",
             style: { width: 120, height: 27.3, marginBottom: 6, objectFit: "contain" },
           })
@@ -63,6 +71,22 @@ export function WelcomeHome() {
       </View>
     </Screen>
   );
+}
+
+function anchorStyle(filled: boolean) {
+  return {
+    display: "flex",
+    height: filled ? 54 : 44,
+    borderRadius: filled ? 27 : 0,
+    alignItems: "center",
+    justifyContent: "center",
+    background: filled ? "#ffffff" : "transparent",
+    color: filled ? "#1B2744" : "#ffffff",
+    textDecoration: "none",
+    fontFamily: "Manrope, sans-serif",
+    fontWeight: 600,
+    fontSize: filled ? 16 : 15,
+  };
 }
 
 const styles = StyleSheet.create({
