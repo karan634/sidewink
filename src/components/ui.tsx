@@ -11,11 +11,16 @@ import {
   TextInput,
   TextInputProps,
   View,
-  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors, font } from "../theme";
+
+export function phoneFrame(width: number, height: number) {
+  const wide = height > 0 && width / height > 9 / 16;
+  if (Platform.OS !== "web" || !wide) return { width, height };
+  return { width: Math.round(height * (9 / 16)), height };
+}
 
 type ScreenProps = {
   children: ReactNode;
@@ -36,15 +41,8 @@ export function Screen({
   background,
   edges = ["top", "bottom"],
 }: ScreenProps) {
-  const { width, height } = useWindowDimensions();
-  const framed = Platform.OS === "web" && width >= 540;
-  const phone = framed
-    ? { width: 390, height: Math.min(height - 36, 844), borderRadius: 40 }
-    : { flex: 1 as const, width: "100%" as const };
-
   return (
-    <View style={[styles.desk, !framed && { backgroundColor: background ?? colors.bg }]}>
-      <View style={[styles.phone, phone, framed && styles.phoneFrame, { backgroundColor: background ?? colors.bg }]}>
+    <View style={[styles.fill, { backgroundColor: background ?? colors.bg }]}>
         {wash && !bleed ? (
           <LinearGradient
             colors={[colors.washTop, colors.washBottom, colors.washBottom]}
@@ -57,7 +55,6 @@ export function Screen({
           <View style={styles.body}>{children}</View>
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </SafeAreaView>
-      </View>
     </View>
   );
 }
@@ -154,22 +151,7 @@ function slug(value: TextInputProps["placeholder"]) {
 }
 
 const styles = StyleSheet.create({
-  desk: {
-    flex: 1,
-    backgroundColor: colors.desk,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  phone: {
-    overflow: "hidden",
-    maxWidth: "100%",
-  },
-  phoneFrame: {
-    shadowColor: "#1B2744",
-    shadowOpacity: 0.12,
-    shadowRadius: 40,
-    shadowOffset: { width: 0, height: 18 },
-  },
+  fill: { flex: 1, overflow: "hidden" },
   safe: { flex: 1 },
   body: { flex: 1 },
   footer: { paddingHorizontal: 22, paddingBottom: 8, gap: 8 },

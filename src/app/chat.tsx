@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Field, Screen } from "../components/ui";
+import { Field, phoneFrame, Screen } from "../components/ui";
 import { lookOf, outfitOf } from "../data";
 import { useApp } from "../store";
 import { colors, font, limits } from "../theme";
@@ -42,10 +42,8 @@ export default function Chat() {
   const elapsedRef = useRef(0);
   const live = useRef(false);
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  const framed = Platform.OS === "web" && width >= 540;
-  const screenH = framed ? Math.min(height - 36, 844) : height;
-  const screenW = framed ? 390 : width;
+  const windowSize = useWindowDimensions();
+  const { width: screenW, height: screenH } = phoneFrame(windowSize.width, windowSize.height);
   const full = display === "full";
   const look = lookOf(companionId, outfitId);
   const band = full
