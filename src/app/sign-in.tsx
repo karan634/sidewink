@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 
 import { adoptAccount, authRequest } from "../account";
 import { SocialAuth } from "../components/SocialAuth";
@@ -28,6 +28,21 @@ export default function SignIn() {
     if (!result.user || !result.token) {
       setBusy(false);
       setError(result.error || "That email and password don't match.");
+      return;
+    }
+    await adoptAccount(result.user, result.token);
+    const next = useApp.getState();
+    setBusy(false);
+    router.replace(next.onboarded ? "/chat" : setupHref(next.setupStep));
+  }
+
+  async function bypass() {
+    setError("");
+    setBusy(true);
+    const result = await authRequest("/api/auth/bypass", {});
+    if (!result.user || !result.token) {
+      setBusy(false);
+      setError(result.error || "The test sign-in isn't available right now.");
       return;
     }
     await adoptAccount(result.user, result.token);
@@ -68,6 +83,9 @@ export default function SignIn() {
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <TextLink label="Forgot password" onPress={() => router.push({ pathname: "/reset", params: { email: email.trim().toLowerCase() } })} />
         <TextLink label="Create an account" onPress={() => router.replace("/create")} />
+        <Pressable accessibilityRole="button" disabled={busy} onPress={() => void bypass()} style={styles.bypass}>
+          <Text style={styles.bypassText}>Bypass sign in</Text>
+        </Pressable>
       </ScrollView>
     </Screen>
   );
@@ -81,4 +99,17 @@ const styles = StyleSheet.create({
   sub: { fontFamily: font.sans, fontSize: 15, lineHeight: 21, color: colors.muted, marginTop: 8, marginBottom: 8 },
   label: { fontFamily: font.sansSemi, fontSize: 13, color: colors.navy, marginTop: 16, marginBottom: 8 },
   error: { fontFamily: font.sans, fontSize: 13, color: colors.red, marginTop: 10 },
+  bypass: {
+    alignSelf: "center",
+    marginTop: 16,
+    paddingHorizontal: 12,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bypassText: { fontFamily: font.sansMedium, fontSize: 12, color: colors.muted },
 });
