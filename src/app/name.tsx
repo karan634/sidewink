@@ -31,8 +31,6 @@ export default function Name() {
   function chooseName(value: string) {
     setName(value);
     setError("");
-    const affection = affectionateNames.find((item) => item.toLowerCase() === value.toLowerCase());
-    if (affection) setAddress(spokenAddress(affection));
   }
 
   function save() {
