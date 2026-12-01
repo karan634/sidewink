@@ -1,6 +1,11 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
 import { todayKey } from "./data";
 import { apiOrigin, clearSessionToken, readSessionToken, setActiveUserId, writeSessionToken } from "./session";
 import { useApp } from "./store";
+
+const DEMO_KEY = "sidewink-demo";
+const DEMO_USER = { id: "demo-local", email: "demo@sidewink.test" };
 
 export type AccountUser = { id: string; email: string; provider?: "email" | "apple" | "google" };
 
@@ -38,8 +43,17 @@ export async function authRequest(path: string, body?: unknown): Promise<AuthRes
   }
 }
 
+export async function startLocalDemo() {
+  await clearSessionToken();
+  if (typeof window !== "undefined") await AsyncStorage.setItem(DEMO_KEY, "1");
+  await adoptAccount(DEMO_USER);
+}
+
 export async function adoptAccount(user: AccountUser, token?: string) {
-  if (token) await writeSessionToken(token);
+  if (token) {
+    await writeSessionToken(token);
+    if (typeof window !== "undefined") await AsyncStorage.removeItem(DEMO_KEY);
+  }
   const epoch = useApp.getState().replyEpoch + 1;
   setActiveUserId(null);
   useApp.setState({
@@ -74,6 +88,10 @@ export function restoreSession() {
 }
 
 async function restoreSessionOnce() {
+  if (typeof window !== "undefined" && (await AsyncStorage.getItem(DEMO_KEY)) === "1") {
+    await adoptAccount(DEMO_USER);
+    return;
+  }
   const result = await authRequest("/api/auth/session");
   if (result.status !== 200 || !result.user) {
     await clearSessionToken();
@@ -87,6 +105,7 @@ async function restoreSessionOnce() {
 export async function logout() {
   await authRequest("/api/auth/logout", {});
   await clearSessionToken();
+  if (typeof window !== "undefined") await AsyncStorage.removeItem(DEMO_KEY);
   setActiveUserId(null);
   useApp.setState({
     ...blank(),

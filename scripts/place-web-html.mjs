@@ -1,4 +1,4 @@
-import { cp, copyFile, mkdir, readdir, rm } from "node:fs/promises";
+import { cp, copyFile, mkdir, readFile, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 
 const dist = "dist";
@@ -26,7 +26,18 @@ for (const page of pages) {
   await copyFile(source, join(publicDir, name, "index.html"));
 }
 
+const referenced = new Set();
+for (const page of pages) {
+  const html = await readFile(join(serverDir, page), "utf8");
+  for (const match of html.matchAll(/_expo\/static\/js\/web\/[^"' ]+\.js/g)) referenced.add(match[0].split("/").pop());
+}
+const webDir = join(clientDir, "_expo/static/js/web");
+for (const file of await readdir(webDir).catch(() => [])) {
+  if (file.endsWith(".js") && !referenced.has(file)) await rm(join(webDir, file), { force: true });
+}
+
 await rm("_expo/static/js/web", { recursive: true, force: true });
+await rm(join(publicDir, "_expo/static/js/web"), { recursive: true, force: true });
 
 for (const folder of ["_expo", "assets"]) {
   await cp(join(clientDir, folder), join(dist, folder), { recursive: true, force: true });
